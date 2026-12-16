@@ -50,7 +50,7 @@ async function internalSecret() {
   return d2!.value.s as string;
 }
 const TOTAL_MS = 5 * 60 * 1000; // ulang selama 5 minit
-const EVERY_MS = 3000; // setiap 3 saat
+const EVERY_MS = 2000; // setiap 2 saat
 const SLICE_MS = 110000; // satu fungsi jalan ~110 saat, kemudian sambung dengan fungsi baru
 
 Deno.serve(async (req) => {
@@ -114,7 +114,7 @@ Deno.serve(async (req) => {
       let n: number = cont ? Number(body.n) : 1;
       if (cont && Date.now() - t0 > TOTAL_MS) return json({ done: true });
       const sent = await round(n);
-      // Ulang setiap 3 saat selama 5 minit sampai semua tekan "Saya nampak" atau SOS selesai.
+      // Ulang setiap 2 saat selama 5 minit sampai semua tekan "Saya nampak" atau SOS selesai.
       // Satu fungsi hanya boleh hidup ~150 saat, jadi selepas ~110 saat ia panggil fungsi baru untuk sambung.
       const sliceStart = Date.now();
       const repeat = (async () => {
