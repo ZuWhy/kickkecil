@@ -16,7 +16,7 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Nunito:wght@400;600;700;800&display=swap" rel="stylesheet">
 <title>KickKecil</title>
-<meta name="claude:search" content="A bilingual Malay and English baby kick counter styled like an iOS app. Tap a large round button each time the baby moves, with an optional phone motion sensor, a session timer and a progress ring toward a kick goal. Choose 10 kicks in 2 hours, 10 in 12 hours, or set your own count and hours. Light, dark or automatic theme. Keeps a daily history, copies a summary to share with a doctor and shows an in-app daily reminder. Signed-in families share records live across phones, including a baby log for breastfeeds, bottles, pumping, diapers and sleep. Also called a fetal movement tracker or newborn feeding log.">
+<meta name="claude:search" content="A bilingual Malay and English baby kick counter styled like an iOS app. Tap a large round button each time the baby moves, with an optional phone motion sensor, a session timer and a progress ring toward a kick goal. Choose 10 kicks in 2 hours, 10 in 12 hours, or set your own count and hours. Light, dark or automatic theme. Keeps a daily history, copies a summary to share with a doctor and shows an in-app daily reminder. Includes a weekly baby size guide, contraction timer, shared hospital bag checklist and clinic appointment notes. Signed-in families share records live across phones, including a baby log for breastfeeds, bottles, pumping, diapers and sleep. Also called a fetal movement tracker or newborn feeding log.">
 <style>
 :root{color-scheme:light dark;--bg:light-dark(#f2f2f7,#000);--card:light-dark(#fff,#1c1c1e);--card2:light-dark(#e9e9ee,#2c2c2e);--ink:light-dark(#000,#fff);--sub:light-dark(#6c6c70,#98989f);--sep:light-dark(#c6c6c8,#38383a);--blue:light-dark(#007aff,#0a84ff);--pink:light-dark(#ff2d55,#ff375f);--green:light-dark(#34c759,#30d158);--orange:light-dark(#ff9500,#ff9f0a);--red:light-dark(#ff3b30,#ff453a);--bar:light-dark(rgba(249,249,249,.86),rgba(22,22,24,.86))}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
@@ -110,6 +110,7 @@ input[type=range]{accent-color:var(--blue);width:140px}
   <div class="stage" id="stage">
     <div class="ringwrap">
       <svg viewBox="0 0 100 100"><circle class="track" cx="50" cy="50" r="46" fill="none" stroke-width="5"/><circle class="prog" id="ring" cx="50" cy="50" r="46" fill="none" stroke-width="5" stroke-linecap="round" stroke-dasharray="289.03" stroke-dashoffset="289.03"/></svg>
+      <div class="fx" id="fx"></div>
       <button class="kick" id="kickBtn" aria-label="Tendangan">
         <span class="n" id="kn">0</span>
         <span class="of" id="kof">/ 10</span>
@@ -177,6 +178,74 @@ input[type=range]{accent-color:var(--blue);width:140px}
   <button class="btn tint" id="copyBtn" style="margin:0 0 8px"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="8" y="8" width="12" height="12" rx="2.5"/><path d="M16 8V6.5A2.5 2.5 0 0 0 13.5 4h-7A2.5 2.5 0 0 0 4 6.5v7A2.5 2.5 0 0 0 6.5 16H8"/></svg><span data-t="copy">Salin ringkasan untuk doktor</span></button>
   <p class="gfoot" id="copyNote" style="margin:0 16px 22px" data-t="copy_note">Ringkasan 14 hari terakhir, sedia untuk tampal dalam WhatsApp.</p>
   <div id="histList"></div>
+</section>
+
+<!-- IBU VIEW -->
+<section class="view" id="v-ibu" hidden>
+  <style>
+  .szc{background:var(--card);border-radius:22px;padding:16px 10px;display:flex;align-items:center;gap:6px;margin:0 0 12px;box-shadow:0 4px 18px rgba(80,40,70,.05)}
+  .szc .sze{font-size:56px;line-height:1;width:76px;text-align:center;flex:none}
+  .szc .szt{flex:1}.szc .lbl2{color:var(--accD);font-size:13px;font-weight:800}
+  .szc .big{font-size:22px;font-weight:800;line-height:1.2}.szc .sub{color:var(--sub);font-size:13px;margin-top:2px}
+  .szn{width:36px;height:44px;border-radius:12px;font-size:24px;color:var(--accD);flex:none}.szn:disabled{opacity:.25}
+  .nexta{background:color-mix(in srgb,var(--acc) 22%,var(--card));border-radius:18px;padding:12px 14px;margin:0 0 16px;font-size:15px;display:flex;gap:10px;align-items:center}
+  .nexta[hidden]{display:none}
+  .iseg{margin:0 0 16px}
+  .cwrap{display:grid;place-items:center;margin:4px 0 14px}
+  .cbtn{width:min(62vw,210px);aspect-ratio:1;border-radius:50%;background:var(--card);box-shadow:0 14px 40px color-mix(in srgb,var(--c-peach) 55%,transparent),inset 0 0 0 .5px var(--sep);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;font-weight:800;font-size:19px;color:var(--accD)}
+  .cbtn .ct{font-size:40px;color:var(--ink);font-variant-numeric:tabular-nums;letter-spacing:-.02em}
+  .cbtn.on{background:var(--c-peach);color:var(--accInk);animation:breathe 2.6s ease-in-out infinite}
+  .cbtn.on .ct{color:var(--accInk)}
+  .sum3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:0 0 12px}
+  .sum3 div{background:var(--card);border-radius:16px;padding:12px 6px;text-align:center}
+  .sum3 b{display:block;font-size:20px;font-weight:800;font-variant-numeric:tabular-nums}.sum3 span{color:var(--sub);font-size:11px}
+  .advice{border-radius:16px;padding:12px 14px;margin:0 0 10px;font-size:14px;line-height:1.45;background:var(--card)}
+  .advice.warn{background:color-mix(in srgb,var(--red) 14%,var(--card));color:var(--ink)}
+  .advice.go{background:color-mix(in srgb,var(--c-mint) 35%,var(--card))}
+  .advice b{display:block;margin-bottom:2px}
+  .bagp{height:8px;border-radius:5px;background:var(--card2);overflow:hidden;margin:6px 0 16px}.bagp i{display:block;height:100%;background:var(--c-mint);border-radius:5px;transition:width .3s}
+  .chk{width:26px;height:26px;border-radius:50%;border:2px solid var(--sep);flex:none;display:grid;place-items:center;color:var(--accInk)}
+  .chk.on{background:var(--c-mint);border-color:var(--c-mint)}
+  .done-t{color:var(--sub);text-decoration:line-through}
+  .addrow{display:flex;gap:8px;margin:0 0 22px}
+  .addrow input,.addrow select{background:var(--card);border:0;border-radius:12px;padding:10px 12px;font-size:16px;min-width:0}
+  .addrow input{flex:1}.addrow .btn{width:auto;padding:0 16px;min-height:44px}
+  .apr .lbl b{font-weight:700}.apr .lbl div{color:var(--sub);font-size:13px}
+  .sheet form{display:flex;flex-direction:column;gap:10px;text-align:left}
+  .sheet form label{font-size:13px;color:var(--sub);font-weight:700;margin-bottom:-6px}
+  .sheet form input,.sheet form textarea{width:100%;background:var(--card2);border:0;border-radius:12px;padding:11px 12px;font-size:16px;font-family:inherit}
+  .sheet form textarea{min-height:70px;resize:vertical}
+  .three{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+  </style>
+  <div id="szWrap"></div>
+  <div class="nexta" id="nextAppt" hidden></div>
+  <div class="seg iseg" id="ibuSeg"><button data-p="contr" aria-pressed="true" data-t="i_contr">Kontraksi</button><button data-p="bag" aria-pressed="false" data-t="i_bag">Beg hospital</button><button data-p="appt" aria-pressed="false" data-t="i_appt">Temujanji</button></div>
+  <div id="pContr">
+    <div class="cwrap"><button class="cbtn" id="cBtn"><span id="cLab"></span><span class="ct" id="cTime">0:00</span></button></div>
+    <div class="sum3"><div><b id="cN">0</b><span data-t="c_n">Dalam 1 jam</span></div><div><b id="cDur">–</b><span data-t="c_dur">Purata tempoh</span></div><div><b id="cGap">–</b><span data-t="c_gap">Purata jarak</span></div></div>
+    <div id="cAdvice"></div>
+    <p class="ghead" data-t="c_list">Rekod kontraksi</p>
+    <div class="group" id="cList"></div>
+    <div style="text-align:center;margin:-10px 0 18px"><button class="link" id="cClear" style="color:var(--red)" data-t="c_clear">Kosongkan rekod</button></div>
+  </div>
+  <div id="pBag" hidden>
+    <div id="bagGate"></div>
+    <div id="bagMain">
+      <div style="display:flex;justify-content:space-between;font-weight:700;font-size:15px"><span data-t="i_bag">Beg hospital</span><span id="bagCount"></span></div>
+      <div class="bagp"><i id="bagBar" style="width:0"></div>
+      <div id="bagList"></div>
+      <div class="addrow"><input type="text" id="bagNew" maxlength="60"><select id="bagCat"></select><button class="btn primary" id="bagAdd">+</button></div>
+    </div>
+  </div>
+  <div id="pAppt" hidden>
+    <div id="apptGate"></div>
+    <div id="apptMain">
+      <button class="btn primary" id="apptAdd" style="margin:0 0 18px" data-t="a_add">Tambah temujanji</button>
+      <p class="ghead" data-t="a_up">Akan datang</p><div class="group" id="apptUp"></div>
+      <p class="ghead" data-t="a_past">Lepas</p><div class="group" id="apptPast"></div>
+    </div>
+  </div>
+  <p class="gfoot" data-t="ibu_foot" style="margin-top:0">Panduan umum sahaja. Ikut nasihat doktor atau klinik anda.</p>
 </section>
 
 <!-- BABY VIEW -->
@@ -322,11 +391,12 @@ input[type=range]{accent-color:var(--blue);width:140px}
 nav{position:fixed;left:0;right:0;bottom:0;background:var(--bar);backdrop-filter:saturate(180%) blur(20px);-webkit-backdrop-filter:saturate(180%) blur(20px);border-top:.5px solid var(--sep);display:flex;justify-content:center;padding-bottom:env(safe-area-inset-bottom);z-index:5}
 nav div{display:flex;max-width:560px;width:100%}
 nav button{flex:1;display:flex;flex-direction:column;align-items:center;gap:2px;padding:7px 0 6px;color:var(--sub);font-size:10px;font-weight:500;min-height:50px}
-nav button svg{width:26px;height:26px}
+nav button svg{width:25px;height:25px}
 nav button[aria-selected=true]{color:var(--blue)}
 </style>
 <nav><div role="tablist">
   <button role="tab" data-v="count" aria-selected="true"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 21s-7.5-4.6-9.6-9.3C1 8.5 3 5 6.5 5c2 0 3.6 1.1 4.5 2.6h2C13.9 6.1 15.5 5 17.5 5 21 5 23 8.5 21.6 11.7 19.5 16.4 12 21 12 21Z"/></svg><span data-t="tab_count">Kira</span></button>
+  <button role="tab" data-v="ibu" aria-selected="false"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 2a3 3 0 1 1 0 6 3 3 0 0 1 0-6Zm-1.5 7h3c.9 0 1.6.5 2 1.3 2.3.8 3.5 2.6 3.5 4.7 0 2.4-1.8 4.3-4.5 4.8V22h-2v-2.2h-1V22h-2v-2.6C8 18.7 6.5 16.8 7.6 14l1-3.2c.3-1 1-1.8 1.9-1.8Z"/></svg><span data-t="tab_ibu">Ibu</span></button>
   <button role="tab" data-v="baby" aria-selected="false"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M9 2h6v2h-1v2.1a4 4 0 0 1 3 3.9v10a2 2 0 0 1-2 2H9a2 2 0 0 1-2-2V10a4 4 0 0 1 3-3.9V4H9V2Zm-0 10v2h6v-2H9Z"/></svg><span data-t="tab_baby">Baby</span></button>
   <button role="tab" data-v="hist" aria-selected="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg><span data-t="tab_hist">Sejarah</span></button>
   <button role="tab" data-v="set" aria-selected="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3.2"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1Z"/></svg><span data-t="tab_set">Tetapan</span></button>
@@ -349,6 +419,7 @@ nav button[aria-selected=true]{color:var(--blue)}
 </style>
 <div class="scrim" id="scrim" hidden><div class="sheet" role="dialog" aria-modal="true" id="sheet"></div></div>
 <div class="toast" id="toast" hidden></div>
+<div id="confetti" aria-hidden="true"></div>
 <textarea id="copyArea" style="position:fixed;left:-9999px;top:0" aria-hidden="true" tabindex="-1"></textarea>
 
 <style>
@@ -359,6 +430,18 @@ body{font-family:"Nunito",ui-rounded,"SF Pro Rounded",-apple-system,BlinkMacSyst
 body[data-view=baby]{--acc:var(--c-blue);--accD:var(--d-blue)}
 body[data-view=hist]{--acc:var(--c-lav);--accD:var(--d-lav)}
 body[data-view=set]{--acc:var(--c-mint);--accD:var(--d-mint)}
+body[data-view=ibu]{--acc:var(--c-peach);--accD:var(--d-peach)}
+:root{--d-peach:light-dark(#A84A12,#FFCBAA)}
+.view.enter{animation:vin .24s ease-out}
+@keyframes vin{from{opacity:0;transform:translateY(8px)}}
+@keyframes breathe{50%{transform:scale(1.03)}}
+@keyframes glow{50%{box-shadow:0 0 0 6px color-mix(in srgb,var(--acc) 35%,transparent)}}
+.stage.live .ringwrap{animation:breathe 3.4s ease-in-out infinite}
+.run{animation:glow 2.6s ease-in-out infinite}
+.fx{position:absolute;inset:0;pointer-events:none;overflow:visible}
+.fx svg{position:absolute;left:50%;top:50%;width:22px;height:22px;margin:-11px 0 0 -11px}
+#confetti{position:fixed;inset:0;pointer-events:none;z-index:60;overflow:hidden}
+#confetti i{position:absolute;top:-20px;width:9px;height:14px;border-radius:3px}
 body::before{content:"";position:fixed;left:0;right:0;top:0;height:260px;pointer-events:none;z-index:-1;background:linear-gradient(180deg,color-mix(in srgb,var(--acc) 42%,transparent),transparent);transition:background .3s}
 h1{font-weight:800;letter-spacing:-.015em}
 .date{color:var(--accD)}
@@ -378,7 +461,7 @@ h1{font-weight:800;letter-spacing:-.015em}
 .bars .b{background:var(--c-lav)}.bars .b.ok{background:var(--c-mint)}
 .sw:checked{background:var(--d-mint)}
 .tag{color:var(--accD);background:color-mix(in srgb,var(--acc) 30%,transparent)}
-nav button[data-v=count][aria-selected=true]{color:var(--d-pink)}nav button[data-v=baby][aria-selected=true]{color:var(--d-blue)}nav button[data-v=hist][aria-selected=true]{color:var(--d-lav)}nav button[data-v=set][aria-selected=true]{color:var(--d-mint)}
+nav button[data-v=count][aria-selected=true]{color:var(--d-pink)}nav button[data-v=baby][aria-selected=true]{color:var(--d-blue)}nav button[data-v=hist][aria-selected=true]{color:var(--d-lav)}nav button[data-v=set][aria-selected=true]{color:var(--d-mint)}nav button[data-v=ibu][aria-selected=true]{color:var(--d-peach)}
 nav button{font-weight:700}
 .rin{background:transparent;border:0;text-align:right;font-size:16px;color:var(--sub);min-width:0;flex:1;max-width:60%}
 .rin:focus{color:var(--ink);outline:none}
@@ -390,8 +473,8 @@ nav button{font-weight:700}
 <script>
 {
 const T={
-ms:{t_count:"Kira tendangan",t_hist:"Sejarah",t_set:"Tetapan",tab_count:"Kira",tab_hist:"Sejarah",tab_set:"Tetapan",tap_start:"Tekan untuk mula",tap_more:"Tekan setiap gerakan",reached:"Sasaran dicapai",elapsed:"Masa berlalu",left:"Baki masa",last_kick:"Tendangan akhir",undo:"Buat asal",finish:"Selesai",cancel:"Batal sesi",this_session:"Sesi ini",how:"Cara guna",how1:"Baring mengiring ke kiri atau duduk selesa.",how2:"Tekan bulatan setiap kali rasa tendangan, pusingan atau gerakan.",how3:"Sasaran: {n} gerakan dalam {h} jam.",disclaimer:"App ini bukan pengganti nasihat doktor. Jika pergerakan bayi berkurang atau kurang {n} dalam {h} jam, hubungi doktor atau hospital segera.",method:"Kaedah kiraan",pre_2h:"10 / 2 jam",pre_12h:"10 / 12 jam",pre_custom:"Sendiri",hours:"Tempoh (jam)",sum_sessions:"Sesi (7 hari)",sum_avg:"Purata minit ke sasaran",sum_low:"Sesi bawah sasaran",last7:"7 hari terakhir",bar_note:"Tendangan terbaik setiap hari",copy:"Salin ringkasan untuk doktor",copy_note:"Ringkasan 14 hari terakhir, sedia untuk tampal dalam WhatsApp.",general:"Umum",theme:"Tema",th_auto:"Auto",th_light:"Cerah",th_dark:"Gelap",language:"Bahasa",target:"Sasaran tendangan",target_note:"10 / 2 jam: kaedah biasa doktor. 10 / 12 jam: carta gerak anak (contoh 9 pagi – 9 malam). Ikut kaedah yang doktor isteri suruh. Tukar tetapan tidak ubah sesi yang sedang berjalan.",reminder:"Peringatan harian",rem_on:"Ingatkan setiap hari",rem_time:"Masa",rem_note:"Peringatan muncul bila app dibuka. Versi ini belum boleh bunyi notifikasi bila app ditutup.",rem_title:"Masa kira tendangan",rem_body:"Cari tempat selesa dan mula sesi hari ini.",start:"Mula",sensor:"Sensor telefon",sen_on:"Kesan gerakan automatik",sen_level:"Kepekaan",sen_status:"Status",sen_note:"Letak telefon atas perut, skrin menghadap ke atas, dan kekalkan skrin terbuka. Sensor kurang tepat daripada rasa sendiri, jadi butang tetap boleh ditekan. Isteri perlu baring diam supaya gerakan badan tidak dikira.",data:"Data",stored:"Disimpan di",st_cloud:"Akaun Claude",st_local:"Telefon ini sahaja",sen_off:"Tutup",sen_listening:"Sedang mendengar",sen_wait:"Menunggu sesi",sen_na:"Tidak tersedia di sini",sen_denied:"Kebenaran ditolak",sen_line:"Sensor aktif · letak telefon atas perut",auto:"auto",tap:"tekan",kick:"Tendangan",ok_title:"{n} tendangan dicapai",ok_body:"Dalam {m}. Bayi aktif. Sesi disimpan.",low_title:"Kurang {n} dalam {h} jam",low_body:"Hanya {k} gerakan direkod. Hubungi doktor atau hospital sekarang untuk pemeriksaan. Jangan tunggu esok.",early_title:"Tamatkan sesi?",early_body:"{k} gerakan direkod setakat ini.",save_end:"Simpan dan tamat",keep:"Teruskan kira",cancel_title:"Batal sesi ini?",cancel_body:"Kiraan sesi ini tidak akan disimpan.",cancel_yes:"Batal sesi",back:"Kembali",del_title:"Padam sesi ini?",del_body:"Rekod ini akan dipadam terus.",del_yes:"Padam",okbtn:"OK",call:"Saya faham",empty:"Belum ada sesi. Rekod pertama akan muncul di sini.",copied:"Ringkasan disalin",copyfail:"Tak dapat salin. Pilih teks dan salin manual.",min:"min",session_s:"Sesi",kicks:"gerakan",in:"dalam",reach:"Capai",low:"Bawah",incomplete:"Tamat awal",today:"Hari ini",yest:"Semalam",sum_head:"Rekod kiraan tendangan bayi",sum_goal:"Sasaran: {n} gerakan dalam {h} jam",sum_none:"Tiada sesi dalam 14 hari.",tab_baby:"Baby",t_baby:"Baby",baby_gate_t:"Kongsi rekod baby dengan keluarga",baby_gate_b:"Log masuk dengan Google dan buat atau sertai keluarga untuk rekod susu, lampin dan tidur bersama.",go_settings:"Pergi ke Tetapan",last_feed:"Susu terakhir",ago:"{x} lepas",no_feed:"Belum ada rekod",ev_breast:"Susu badan",ev_bottle:"Botol",ev_pump:"Pam susu",ev_diaper:"Lampin",ev_sleep:"Tidur",left:"Kiri",right:"Kanan",ebm:"Susu ibu",formula:"Formula",dp_wet:"Basah",dp_dirty:"Kotor",dp_both:"Basah + kotor",stop:"Henti",switch_to:"Tukar ke {s}",today_sum:"Hari ini",s_feeds:"Susuan",s_ml:"ml botol",s_diapers:"Lampin",s_sleep:"Tidur",when:"Bila",now:"Sekarang",m15:"15 min lepas",m30:"30 min lepas",h1:"1 jam lepas",save:"Simpan",today_list:"Rekod hari ini",none_today:"Belum ada rekod hari ini.",by:"oleh {n}",pick_side:"Mula dari sebelah mana?",bottle_kind:"Jenis susu",u_h:"j",u_m:"m",account:"Akaun & keluarga",signin:"Log masuk dengan Google",signin_note:"Log masuk untuk kongsi rekod dengan pasangan dan keluarga. Tanpa log masuk, kiraan tendangan tetap jalan dalam telefon ini.",signout:"Log keluar",fam_create:"Buat keluarga baru",fam_name_ph:"Contoh: Keluarga Zuhairi",create:"Buat",fam_join:"Atau sertai keluarga dengan kod",code_ph:"Kod 8 aksara",join:"Sertai",fam_members:"Ahli keluarga",role_owner:"Pemilik",role_parent:"Ibu bapa",role_family:"Keluarga",code_parent:"Kod ibu bapa",code_family:"Kod keluarga",code_note:"Kod ibu bapa untuk pasangan: boleh tambah dan padam rekod. Kod keluarga untuk datuk, nenek atau pengasuh: boleh tambah rekod sahaja.",share:"Kongsi",share_text:"Sertai keluarga kami dalam KickKecil: {u} Kod: {c}",sync_fail:"Gagal sync. Cuba lagi.",no_perm:"Hanya ibu bapa boleh padam rekod.",bad_code:"Kod tidak sah.",offline:"Tiada sambungan. Cuba lagi bila online.",st_family:"Keluarga: {n}",signed_as:"Log masuk sebagai",fam_need:"Buat keluarga, atau minta kod dari pasangan.",loading:"Memuatkan…",ob_tag:"Teman kecil untuk ibu dan ayah",ob_guest:"Teruskan sebagai tetamu",ob_guest_note:"Tetamu: kira tendangan sahaja, rekod disimpan dalam telefon ini. Boleh log masuk kemudian dalam Tetapan.",ob_baby_t:"Tentang baby",ob_baby_b:"Boleh isi atau ubah kemudian dalam Tetapan.",due:"Tarikh jangka bersalin",baby_name:"Nama baby",baby_name_ph:"Boleh isi lepas lahir",skip:"Langkau",cont:"Teruskan",ob_fam_t:"Sediakan keluarga",ob_new:"Saya mula keluarga baru",ob_have:"Saya ada kod dari pasangan atau keluarga",or:"atau",preg:"Minggu {w}+{d} · {n} hari lagi",preg_today:"Hari ini tarikh jangka bersalin",age:"{b} · {n} hari",baby_grp:"Baby",baby_ro:"Hanya ibu bapa boleh ubah maklumat baby."},
-en:{t_count:"Kick count",t_hist:"History",t_set:"Settings",tab_count:"Count",tab_hist:"History",tab_set:"Settings",tap_start:"Tap to start",tap_more:"Tap for each movement",reached:"Goal reached",elapsed:"Elapsed",left:"Remaining",last_kick:"Last kick",undo:"Undo",finish:"Finish",cancel:"Cancel session",this_session:"This session",how:"How to use",how1:"Lie on your left side or sit comfortably.",how2:"Tap the circle each time you feel a kick, roll or movement.",how3:"Goal: {n} movements within {h} hours.",disclaimer:"This app does not replace medical advice. If movements slow down or there are fewer than {n} in {h} hours, contact your doctor or hospital straight away.",method:"Counting method",pre_2h:"10 / 2 hrs",pre_12h:"10 / 12 hrs",pre_custom:"Custom",hours:"Duration (hours)",sum_sessions:"Sessions (7 days)",sum_avg:"Avg minutes to goal",sum_low:"Sessions below goal",last7:"Last 7 days",bar_note:"Best count each day",copy:"Copy summary for doctor",copy_note:"Last 14 days, ready to paste into WhatsApp.",general:"General",theme:"Theme",th_auto:"Auto",th_light:"Light",th_dark:"Dark",language:"Language",target:"Kick goal",target_note:"10 / 2 hrs: the usual doctor method. 10 / 12 hrs: daily kick chart (e.g. 9 am – 9 pm). Follow the method your doctor gave. Changes don't affect a session already running.",reminder:"Daily reminder",rem_on:"Remind me daily",rem_time:"Time",rem_note:"The reminder shows when the app is open. This version can't send a notification when the app is closed.",rem_title:"Time to count kicks",rem_body:"Get comfortable and start today's session.",start:"Start",sensor:"Phone sensor",sen_on:"Auto-detect movement",sen_level:"Sensitivity",sen_status:"Status",sen_note:"Place the phone on the belly, screen up, and keep the screen on. The sensor is less accurate than feeling, so the button still works. Lie still so body movement isn't counted.",data:"Data",stored:"Stored in",st_cloud:"Claude account",st_local:"This phone only",sen_off:"Off",sen_listening:"Listening",sen_wait:"Waiting for session",sen_na:"Not available here",sen_denied:"Permission denied",sen_line:"Sensor on · phone on belly",auto:"auto",tap:"tap",kick:"Kick",ok_title:"{n} kicks reached",ok_body:"In {m}. Baby is active. Session saved.",low_title:"Fewer than {n} in {h} hours",low_body:"Only {k} movements recorded. Contact your doctor or hospital now for a check. Don't wait until tomorrow.",early_title:"End session?",early_body:"{k} movements recorded so far.",save_end:"Save and end",keep:"Keep counting",cancel_title:"Cancel this session?",cancel_body:"This session's count won't be saved.",cancel_yes:"Cancel session",back:"Back",del_title:"Delete this session?",del_body:"This record will be removed.",del_yes:"Delete",okbtn:"OK",call:"I understand",empty:"No sessions yet. Your first record will show here.",copied:"Summary copied",copyfail:"Couldn't copy. Select the text and copy it manually.",min:"min",session_s:"Session",kicks:"movements",in:"in",reach:"Reached",low:"Below",incomplete:"Ended early",today:"Today",yest:"Yesterday",sum_head:"Baby kick count record",sum_goal:"Goal: {n} movements in {h} hours",sum_none:"No sessions in the last 14 days.",tab_baby:"Baby",t_baby:"Baby",baby_gate_t:"Share baby records with family",baby_gate_b:"Sign in with Google and create or join a family to log feeds, diapers and sleep together.",go_settings:"Go to Settings",last_feed:"Last feed",ago:"{x} ago",no_feed:"No records yet",ev_breast:"Breastfeed",ev_bottle:"Bottle",ev_pump:"Pump",ev_diaper:"Diaper",ev_sleep:"Sleep",left:"Left",right:"Right",ebm:"Breast milk",formula:"Formula",dp_wet:"Wet",dp_dirty:"Dirty",dp_both:"Wet + dirty",stop:"Stop",switch_to:"Switch to {s}",today_sum:"Today",s_feeds:"Feeds",s_ml:"ml bottle",s_diapers:"Diapers",s_sleep:"Sleep",when:"When",now:"Now",m15:"15 min ago",m30:"30 min ago",h1:"1 hour ago",save:"Save",today_list:"Today's records",none_today:"No records today yet.",by:"by {n}",pick_side:"Start on which side?",bottle_kind:"Milk type",u_h:"h",u_m:"m",account:"Account & family",signin:"Sign in with Google",signin_note:"Sign in to share records with your partner and family. Without signing in, kick counting still works on this phone.",signout:"Sign out",fam_create:"Create a new family",fam_name_ph:"e.g. Zuhairi family",create:"Create",fam_join:"Or join a family with a code",code_ph:"8-character code",join:"Join",fam_members:"Family members",role_owner:"Owner",role_parent:"Parent",role_family:"Family",code_parent:"Parent code",code_family:"Family code",code_note:"Parent code is for your partner: can add and delete records. Family code is for grandparents or a carer: can add records only.",share:"Share",share_text:"Join our family on KickKecil: {u} Code: {c}",sync_fail:"Sync failed. Try again.",no_perm:"Only parents can delete records.",bad_code:"Invalid code.",offline:"No connection. Try again when online.",st_family:"Family: {n}",signed_as:"Signed in as",fam_need:"Create a family, or ask your partner for a code.",loading:"Loading…",ob_tag:"A little companion for mum and dad",ob_guest:"Continue as guest",ob_guest_note:"Guest: kick counting only, saved on this phone. You can sign in later in Settings.",ob_baby_t:"About baby",ob_baby_b:"You can fill in or change this later in Settings.",due:"Due date",baby_name:"Baby's name",baby_name_ph:"Can add after birth",skip:"Skip",cont:"Continue",ob_fam_t:"Set up your family",ob_new:"I'm starting a new family",ob_have:"I have a code from my partner or family",or:"or",preg:"Week {w}+{d} · {n} days to go",preg_today:"Due date is today",age:"{b} · {n} days old",baby_grp:"Baby",baby_ro:"Only parents can change baby details."}
+ms:{t_count:"Kira tendangan",t_hist:"Sejarah",t_set:"Tetapan",tab_count:"Kira",tab_hist:"Sejarah",tab_set:"Tetapan",tap_start:"Tekan untuk mula",tap_more:"Tekan setiap gerakan",reached:"Sasaran dicapai",elapsed:"Masa berlalu",left:"Baki masa",last_kick:"Tendangan akhir",undo:"Buat asal",finish:"Selesai",cancel:"Batal sesi",this_session:"Sesi ini",how:"Cara guna",how1:"Baring mengiring ke kiri atau duduk selesa.",how2:"Tekan bulatan setiap kali rasa tendangan, pusingan atau gerakan.",how3:"Sasaran: {n} gerakan dalam {h} jam.",disclaimer:"App ini bukan pengganti nasihat doktor. Jika pergerakan bayi berkurang atau kurang {n} dalam {h} jam, hubungi doktor atau hospital segera.",method:"Kaedah kiraan",pre_2h:"10 / 2 jam",pre_12h:"10 / 12 jam",pre_custom:"Sendiri",hours:"Tempoh (jam)",sum_sessions:"Sesi (7 hari)",sum_avg:"Purata minit ke sasaran",sum_low:"Sesi bawah sasaran",last7:"7 hari terakhir",bar_note:"Tendangan terbaik setiap hari",copy:"Salin ringkasan untuk doktor",copy_note:"Ringkasan 14 hari terakhir, sedia untuk tampal dalam WhatsApp.",general:"Umum",theme:"Tema",th_auto:"Auto",th_light:"Cerah",th_dark:"Gelap",language:"Bahasa",target:"Sasaran tendangan",target_note:"10 / 2 jam: kaedah biasa doktor. 10 / 12 jam: carta gerak anak (contoh 9 pagi – 9 malam). Ikut kaedah yang doktor isteri suruh. Tukar tetapan tidak ubah sesi yang sedang berjalan.",reminder:"Peringatan harian",rem_on:"Ingatkan setiap hari",rem_time:"Masa",rem_note:"Peringatan muncul bila app dibuka. Versi ini belum boleh bunyi notifikasi bila app ditutup.",rem_title:"Masa kira tendangan",rem_body:"Cari tempat selesa dan mula sesi hari ini.",start:"Mula",sensor:"Sensor telefon",sen_on:"Kesan gerakan automatik",sen_level:"Kepekaan",sen_status:"Status",sen_note:"Letak telefon atas perut, skrin menghadap ke atas, dan kekalkan skrin terbuka. Sensor kurang tepat daripada rasa sendiri, jadi butang tetap boleh ditekan. Isteri perlu baring diam supaya gerakan badan tidak dikira.",data:"Data",stored:"Disimpan di",st_cloud:"Akaun Claude",st_local:"Telefon ini sahaja",sen_off:"Tutup",sen_listening:"Sedang mendengar",sen_wait:"Menunggu sesi",sen_na:"Tidak tersedia di sini",sen_denied:"Kebenaran ditolak",sen_line:"Sensor aktif · letak telefon atas perut",auto:"auto",tap:"tekan",kick:"Tendangan",ok_title:"{n} tendangan dicapai",ok_body:"Dalam {m}. Bayi aktif. Sesi disimpan.",low_title:"Kurang {n} dalam {h} jam",low_body:"Hanya {k} gerakan direkod. Hubungi doktor atau hospital sekarang untuk pemeriksaan. Jangan tunggu esok.",early_title:"Tamatkan sesi?",early_body:"{k} gerakan direkod setakat ini.",save_end:"Simpan dan tamat",keep:"Teruskan kira",cancel_title:"Batal sesi ini?",cancel_body:"Kiraan sesi ini tidak akan disimpan.",cancel_yes:"Batal sesi",back:"Kembali",del_title:"Padam sesi ini?",del_body:"Rekod ini akan dipadam terus.",del_yes:"Padam",okbtn:"OK",call:"Saya faham",empty:"Belum ada sesi. Rekod pertama akan muncul di sini.",copied:"Ringkasan disalin",copyfail:"Tak dapat salin. Pilih teks dan salin manual.",min:"min",session_s:"Sesi",kicks:"gerakan",in:"dalam",reach:"Capai",low:"Bawah",incomplete:"Tamat awal",today:"Hari ini",yest:"Semalam",sum_head:"Rekod kiraan tendangan bayi",sum_goal:"Sasaran: {n} gerakan dalam {h} jam",sum_none:"Tiada sesi dalam 14 hari.",tab_baby:"Baby",t_baby:"Baby",baby_gate_t:"Kongsi rekod baby dengan keluarga",baby_gate_b:"Log masuk dengan Google dan buat atau sertai keluarga untuk rekod susu, lampin dan tidur bersama.",go_settings:"Pergi ke Tetapan",last_feed:"Susu terakhir",ago:"{x} lepas",no_feed:"Belum ada rekod",ev_breast:"Susu badan",ev_bottle:"Botol",ev_pump:"Pam susu",ev_diaper:"Lampin",ev_sleep:"Tidur",left:"Kiri",right:"Kanan",ebm:"Susu ibu",formula:"Formula",dp_wet:"Basah",dp_dirty:"Kotor",dp_both:"Basah + kotor",stop:"Henti",switch_to:"Tukar ke {s}",today_sum:"Hari ini",s_feeds:"Susuan",s_ml:"ml botol",s_diapers:"Lampin",s_sleep:"Tidur",when:"Bila",now:"Sekarang",m15:"15 min lepas",m30:"30 min lepas",h1:"1 jam lepas",save:"Simpan",today_list:"Rekod hari ini",none_today:"Belum ada rekod hari ini.",by:"oleh {n}",pick_side:"Mula dari sebelah mana?",bottle_kind:"Jenis susu",u_h:"j",u_m:"m",account:"Akaun & keluarga",signin:"Log masuk dengan Google",signin_note:"Log masuk untuk kongsi rekod dengan pasangan dan keluarga. Tanpa log masuk, kiraan tendangan tetap jalan dalam telefon ini.",signout:"Log keluar",fam_create:"Buat keluarga baru",fam_name_ph:"Contoh: Keluarga Zuhairi",create:"Buat",fam_join:"Atau sertai keluarga dengan kod",code_ph:"Kod 8 aksara",join:"Sertai",fam_members:"Ahli keluarga",role_owner:"Pemilik",role_parent:"Ibu bapa",role_family:"Keluarga",code_parent:"Kod ibu bapa",code_family:"Kod keluarga",code_note:"Kod ibu bapa untuk pasangan: boleh tambah dan padam rekod. Kod keluarga untuk datuk, nenek atau pengasuh: boleh tambah rekod sahaja.",share:"Kongsi",share_text:"Sertai keluarga kami dalam KickKecil: {u} Kod: {c}",sync_fail:"Gagal sync. Cuba lagi.",no_perm:"Hanya ibu bapa boleh padam rekod.",bad_code:"Kod tidak sah.",offline:"Tiada sambungan. Cuba lagi bila online.",st_family:"Keluarga: {n}",signed_as:"Log masuk sebagai",fam_need:"Buat keluarga, atau minta kod dari pasangan.",loading:"Memuatkan…",ob_tag:"Teman kecil untuk ibu dan ayah",ob_guest:"Teruskan sebagai tetamu",ob_guest_note:"Tetamu: kira tendangan sahaja, rekod disimpan dalam telefon ini. Boleh log masuk kemudian dalam Tetapan.",ob_baby_t:"Tentang baby",ob_baby_b:"Boleh isi atau ubah kemudian dalam Tetapan.",due:"Tarikh jangka bersalin",baby_name:"Nama baby",baby_name_ph:"Boleh isi lepas lahir",skip:"Langkau",cont:"Teruskan",ob_fam_t:"Sediakan keluarga",ob_new:"Saya mula keluarga baru",ob_have:"Saya ada kod dari pasangan atau keluarga",or:"atau",preg:"Minggu {w}+{d} · {n} hari lagi",preg_today:"Hari ini tarikh jangka bersalin",age:"{b} · {n} hari",baby_grp:"Baby",baby_ro:"Hanya ibu bapa boleh ubah maklumat baby.",tab_ibu:"Ibu",t_ibu:"Ibu",i_contr:"Kontraksi",i_bag:"Beg hospital",i_appt:"Temujanji",week_n:"Minggu {w}",this_week:"minggu ini",size_as:"Sebesar {f}",approx:"anggaran",size_need:"Isi tarikh jangka bersalin untuk lihat saiz baby setiap minggu.",set_due:"Isi tarikh",c_start:"Mula kontraksi",c_stop:"Tamat",c_n:"Dalam 1 jam",c_dur:"Purata tempoh",c_gap:"Purata jarak",c_list:"Rekod kontraksi",c_clear:"Kosongkan rekod",c_clear_t:"Kosongkan semua rekod kontraksi?",c_none:"Tekan bulatan bila kontraksi mula, tekan sekali lagi bila habis.",c_lasted:"{d} lama",c_gapof:"jarak {g}",c_pre_t:"Belum 37 minggu",c_pre:"Kontraksi berkala, sakit perut atau belakang yang berulang, air ketuban pecah atau pendarahan sebelum 37 minggu: hubungi hospital segera.",c_go_t:"Corak 5-1-1 dikesan",c_go:"Kontraksi setiap 5 minit atau kurang, setiap satu kira-kira 1 minit, selama 1 jam. Hubungi hospital atau bersedia ke hospital.",c_info_t:"Panduan biasa ibu pertama (5-1-1)",c_info:"Ke hospital bila kontraksi setiap 5 minit, setiap satu kira-kira 1 minit, berterusan 1 jam. Ikut arahan doktor anda.",c_now_t:"Segera ke hospital jika",c_now:"air ketuban pecah, pendarahan, bayi kurang bergerak, atau sakit yang sangat teruk.",need_login:"Log masuk dan sertai keluarga untuk kongsi senarai ini dengan pasangan.",bag_ph:"Tambah barang…",cat_doc:"Dokumen",cat_mum:"Ibu",cat_baby:"Baby",cat_dad:"Ayah",cat_other:"Lain-lain",a_add:"Tambah temujanji",a_up:"Akan datang",a_past:"Lepas",a_none:"Tiada.",a_when:"Tarikh & masa",a_place:"Tempat",a_place_ph:"Contoh: Klinik Kesihatan",a_q:"Soalan untuk doktor",a_note:"Nota",a_w:"Berat (kg)",a_sys:"Tekanan atas",a_dia:"Tekanan bawah",a_next:"Temujanji seterusnya",a_title:"Temujanji",ibu_foot:"Panduan umum sahaja. Ikut nasihat doktor atau klinik anda."},
+en:{t_count:"Kick count",t_hist:"History",t_set:"Settings",tab_count:"Count",tab_hist:"History",tab_set:"Settings",tap_start:"Tap to start",tap_more:"Tap for each movement",reached:"Goal reached",elapsed:"Elapsed",left:"Remaining",last_kick:"Last kick",undo:"Undo",finish:"Finish",cancel:"Cancel session",this_session:"This session",how:"How to use",how1:"Lie on your left side or sit comfortably.",how2:"Tap the circle each time you feel a kick, roll or movement.",how3:"Goal: {n} movements within {h} hours.",disclaimer:"This app does not replace medical advice. If movements slow down or there are fewer than {n} in {h} hours, contact your doctor or hospital straight away.",method:"Counting method",pre_2h:"10 / 2 hrs",pre_12h:"10 / 12 hrs",pre_custom:"Custom",hours:"Duration (hours)",sum_sessions:"Sessions (7 days)",sum_avg:"Avg minutes to goal",sum_low:"Sessions below goal",last7:"Last 7 days",bar_note:"Best count each day",copy:"Copy summary for doctor",copy_note:"Last 14 days, ready to paste into WhatsApp.",general:"General",theme:"Theme",th_auto:"Auto",th_light:"Light",th_dark:"Dark",language:"Language",target:"Kick goal",target_note:"10 / 2 hrs: the usual doctor method. 10 / 12 hrs: daily kick chart (e.g. 9 am – 9 pm). Follow the method your doctor gave. Changes don't affect a session already running.",reminder:"Daily reminder",rem_on:"Remind me daily",rem_time:"Time",rem_note:"The reminder shows when the app is open. This version can't send a notification when the app is closed.",rem_title:"Time to count kicks",rem_body:"Get comfortable and start today's session.",start:"Start",sensor:"Phone sensor",sen_on:"Auto-detect movement",sen_level:"Sensitivity",sen_status:"Status",sen_note:"Place the phone on the belly, screen up, and keep the screen on. The sensor is less accurate than feeling, so the button still works. Lie still so body movement isn't counted.",data:"Data",stored:"Stored in",st_cloud:"Claude account",st_local:"This phone only",sen_off:"Off",sen_listening:"Listening",sen_wait:"Waiting for session",sen_na:"Not available here",sen_denied:"Permission denied",sen_line:"Sensor on · phone on belly",auto:"auto",tap:"tap",kick:"Kick",ok_title:"{n} kicks reached",ok_body:"In {m}. Baby is active. Session saved.",low_title:"Fewer than {n} in {h} hours",low_body:"Only {k} movements recorded. Contact your doctor or hospital now for a check. Don't wait until tomorrow.",early_title:"End session?",early_body:"{k} movements recorded so far.",save_end:"Save and end",keep:"Keep counting",cancel_title:"Cancel this session?",cancel_body:"This session's count won't be saved.",cancel_yes:"Cancel session",back:"Back",del_title:"Delete this session?",del_body:"This record will be removed.",del_yes:"Delete",okbtn:"OK",call:"I understand",empty:"No sessions yet. Your first record will show here.",copied:"Summary copied",copyfail:"Couldn't copy. Select the text and copy it manually.",min:"min",session_s:"Session",kicks:"movements",in:"in",reach:"Reached",low:"Below",incomplete:"Ended early",today:"Today",yest:"Yesterday",sum_head:"Baby kick count record",sum_goal:"Goal: {n} movements in {h} hours",sum_none:"No sessions in the last 14 days.",tab_baby:"Baby",t_baby:"Baby",baby_gate_t:"Share baby records with family",baby_gate_b:"Sign in with Google and create or join a family to log feeds, diapers and sleep together.",go_settings:"Go to Settings",last_feed:"Last feed",ago:"{x} ago",no_feed:"No records yet",ev_breast:"Breastfeed",ev_bottle:"Bottle",ev_pump:"Pump",ev_diaper:"Diaper",ev_sleep:"Sleep",left:"Left",right:"Right",ebm:"Breast milk",formula:"Formula",dp_wet:"Wet",dp_dirty:"Dirty",dp_both:"Wet + dirty",stop:"Stop",switch_to:"Switch to {s}",today_sum:"Today",s_feeds:"Feeds",s_ml:"ml bottle",s_diapers:"Diapers",s_sleep:"Sleep",when:"When",now:"Now",m15:"15 min ago",m30:"30 min ago",h1:"1 hour ago",save:"Save",today_list:"Today's records",none_today:"No records today yet.",by:"by {n}",pick_side:"Start on which side?",bottle_kind:"Milk type",u_h:"h",u_m:"m",account:"Account & family",signin:"Sign in with Google",signin_note:"Sign in to share records with your partner and family. Without signing in, kick counting still works on this phone.",signout:"Sign out",fam_create:"Create a new family",fam_name_ph:"e.g. Zuhairi family",create:"Create",fam_join:"Or join a family with a code",code_ph:"8-character code",join:"Join",fam_members:"Family members",role_owner:"Owner",role_parent:"Parent",role_family:"Family",code_parent:"Parent code",code_family:"Family code",code_note:"Parent code is for your partner: can add and delete records. Family code is for grandparents or a carer: can add records only.",share:"Share",share_text:"Join our family on KickKecil: {u} Code: {c}",sync_fail:"Sync failed. Try again.",no_perm:"Only parents can delete records.",bad_code:"Invalid code.",offline:"No connection. Try again when online.",st_family:"Family: {n}",signed_as:"Signed in as",fam_need:"Create a family, or ask your partner for a code.",loading:"Loading…",ob_tag:"A little companion for mum and dad",ob_guest:"Continue as guest",ob_guest_note:"Guest: kick counting only, saved on this phone. You can sign in later in Settings.",ob_baby_t:"About baby",ob_baby_b:"You can fill in or change this later in Settings.",due:"Due date",baby_name:"Baby's name",baby_name_ph:"Can add after birth",skip:"Skip",cont:"Continue",ob_fam_t:"Set up your family",ob_new:"I'm starting a new family",ob_have:"I have a code from my partner or family",or:"or",preg:"Week {w}+{d} · {n} days to go",preg_today:"Due date is today",age:"{b} · {n} days old",baby_grp:"Baby",baby_ro:"Only parents can change baby details.",tab_ibu:"Mum",t_ibu:"Mum",i_contr:"Contractions",i_bag:"Hospital bag",i_appt:"Appointments",week_n:"Week {w}",this_week:"this week",size_as:"Size of a {f}",approx:"approx.",size_need:"Add your due date to see baby's size each week.",set_due:"Add date",c_start:"Start contraction",c_stop:"Stop",c_n:"In last hour",c_dur:"Avg length",c_gap:"Avg gap",c_list:"Contraction log",c_clear:"Clear log",c_clear_t:"Clear all contraction records?",c_none:"Tap the circle when a contraction starts, tap again when it ends.",c_lasted:"lasted {d}",c_gapof:"gap {g}",c_pre_t:"Before 37 weeks",c_pre:"Regular contractions, recurring belly or back pain, waters breaking or bleeding before 37 weeks: call the hospital straight away.",c_go_t:"5-1-1 pattern detected",c_go:"Contractions every 5 minutes or less, each about 1 minute, for 1 hour. Call the hospital or get ready to go.",c_info_t:"Usual guide for first babies (5-1-1)",c_info:"Go in when contractions come every 5 minutes, last about 1 minute each, for 1 hour. Follow your doctor's advice.",c_now_t:"Go to hospital straight away if",c_now:"your waters break, there is bleeding, baby moves less, or the pain is very severe.",need_login:"Sign in and join a family to share this list with your partner.",bag_ph:"Add an item…",cat_doc:"Documents",cat_mum:"Mum",cat_baby:"Baby",cat_dad:"Dad",cat_other:"Other",a_add:"Add appointment",a_up:"Upcoming",a_past:"Past",a_none:"None.",a_when:"Date & time",a_place:"Place",a_place_ph:"e.g. Health clinic",a_q:"Questions for the doctor",a_note:"Notes",a_w:"Weight (kg)",a_sys:"Systolic",a_dia:"Diastolic",a_next:"Next appointment",a_title:"Appointment",ibu_foot:"General guidance only. Follow your doctor or clinic's advice."}
 };
 const $=id=>document.getElementById(id);
 const LS={get(k,d){try{const v=localStorage.getItem(k);return v==null?d:JSON.parse(v)}catch(e){return d}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
@@ -423,12 +506,12 @@ function applyLang(){
   $("kVal").textContent=cfg.target;$("hVal").textContent=cfg.hours;
   $("kMinus").disabled=cfg.target<=1;$("kPlus").disabled=cfg.target>=50;$("hMinus").disabled=cfg.hours<=1;$("hPlus").disabled=cfg.hours>=24;
   $("today").textContent=new Date().toLocaleDateString(loc(),{weekday:"long",day:"numeric",month:"long"});
-  applyStore();renderAccount();renderBaby();renderBabyInfo();
+  applyStore();renderAccount();renderBaby();renderBabyInfo();renderIbu();
   setTitle();renderCount();renderHist();senStatus();
 }
 let view="count";
-function setTitle(){document.body.dataset.view=view;const bn=babyInfo().name;$("title").textContent=view==="baby"&&bn?bn:t({count:"t_count",baby:"t_baby",hist:"t_hist",set:"t_set"}[view])}
-document.querySelectorAll("nav button").forEach(b=>b.onclick=()=>{view=b.dataset.v;document.querySelectorAll("nav button").forEach(x=>x.setAttribute("aria-selected",x===b));["count","baby","hist","set"].forEach(v=>$("v-"+v).hidden=v!==view);setTitle();window.scrollTo(0,0)});
+function setTitle(){document.body.dataset.view=view;const bn=babyInfo().name;$("title").textContent=view==="baby"&&bn?bn:t({count:"t_count",ibu:"t_ibu",baby:"t_baby",hist:"t_hist",set:"t_set"}[view])}
+document.querySelectorAll("nav button").forEach(b=>b.onclick=()=>{view=b.dataset.v;document.querySelectorAll("nav button").forEach(x=>x.setAttribute("aria-selected",x===b));["count","ibu","baby","hist","set"].forEach(v=>$("v-"+v).hidden=v!==view);const vv=$("v-"+view);vv.classList.remove("enter");void vv.offsetWidth;vv.classList.add("enter");setTitle();if(view==="ibu")renderIbu();window.scrollTo(0,0)});
 $("themeSeg").onclick=e=>{const b=e.target.closest("button");if(!b)return;cfg.theme=b.dataset.m;saveCfg();applyLang()};
 $("langSeg").onclick=e=>{const b=e.target.closest("button");if(!b)return;cfg.lang=b.dataset.l;saveCfg();applyLang()};
 $("preSeg").onclick=e=>{const b=e.target.closest("button");if(!b)return;const p=b.dataset.p;
@@ -456,9 +539,10 @@ function addKick(auto){
   if(Date.now()-active.start>=lim(active))return;
   active.kicks.push({t:Date.now(),a:auto?1:0});saveActive();
   try{navigator.vibrate?.(auto?[30,40,30]:25)}catch(e){}
-  const k=$("kickBtn");k.classList.remove("pop");void k.offsetWidth;k.classList.add("pop");setTimeout(()=>k.classList.remove("pop"),130);
+  const k=$("kickBtn");k.classList.remove("pop");void k.offsetWidth;k.classList.add("pop");setTimeout(()=>k.classList.remove("pop"),130);hearts();bounce($("kn"));
   renderCount();
   if(active.kicks.length===active.target){
+    celebrate();try{navigator.vibrate?.([40,60,40,60,140])}catch(e){}
     const took=active.kicks[active.kicks.length-1].t-active.start;
     sheet({color:"var(--green)",icon:"ok",title:t("ok_title",{n:active.target}),body:t("ok_body",{m:mins(took)}),buttons:[{label:t("okbtn"),cls:"primary",fn:()=>finish()},{label:t("keep"),fn:()=>{}}]});
   }
@@ -484,7 +568,7 @@ function renderCount(){
   const tg=active?active.target:cfg.target,n=active?active.kicks.length:0;
   $("kn").textContent=n;$("kof").textContent="/ "+tg;
   $("ring").style.strokeDashoffset=289.03*(1-Math.min(1,n/tg));
-  $("stage").classList.toggle("done",n>=tg);
+  $("stage").classList.toggle("done",n>=tg);$("stage").classList.toggle("live",!!active&&n<tg);
   $("khint").textContent=!active?t("tap_start"):n>=tg?t("reached"):t("tap_more");
   $("actions").hidden=!active;$("cancelWrap").hidden=!active;
   const el=active?Date.now()-active.start:0;
@@ -524,16 +608,16 @@ async function initCloud(){
   await loadFamily();
 }
 async function loadFamily(){
-  fam=null;members=[];events=[];codes=null;cloud=false;
+  fam=null;members=[];events=[];items=[];codes=null;cloud=false;
   if(chan&&sb){sb.removeChannel(chan);chan=null}
   if(sb&&user){
     acctBusy=true;renderAccount();
     const {data,error}=await sb.from("family_members").select("family_id,role,families(name,due_date,baby_name)").eq("user_id",user.id).limit(1);
     if(!error&&data&&data[0])fam={id:data[0].family_id,role:data[0].role,name:data[0].families?.name||"",due:data[0].families?.due_date||"",baby:data[0].families?.baby_name||""};
-    if(fam){cloud=true;try{await Promise.all([syncKicks(),loadEvents(),loadMembers(),loadCodes()])}catch(e){}subscribe()}
+    if(fam){cloud=true;try{await Promise.all([syncKicks(),loadEvents(),loadMembers(),loadCodes(),loadItems()])}catch(e){}subscribe()}
     acctBusy=false;
   }
-  renderAccount();renderHist();renderBaby();applyStore();checkReminder();renderBabyInfo();setTitle();obCheck();
+  renderAccount();renderHist();renderBaby();applyStore();checkReminder();renderBabyInfo();setTitle();renderIbu();obCheck();
 }
 async function syncKicks(){
   const {data,error}=await sb.from("kick_sessions").select("*").eq("family_id",fam.id).order("start_ms",{ascending:false}).limit(500);
@@ -560,6 +644,9 @@ function subscribe(){
    .on("postgres_changes",{event:"UPDATE",schema:"public",table:"kick_sessions",filter:f},p=>upKick(p.new))
    .on("postgres_changes",{event:"DELETE",schema:"public",table:"kick_sessions"},p=>{const id=p.old&&p.old.id;if(id&&hist.some(h=>h.id===id)){hist=hist.filter(h=>h.id!==id);LS.set("tk_hist",hist);renderHist()}})
    .on("postgres_changes",{event:"*",schema:"public",table:"family_members",filter:f},()=>loadMembers().then(renderAccount))
+   .on("postgres_changes",{event:"INSERT",schema:"public",table:"family_items",filter:f},p=>upItem(p.new))
+   .on("postgres_changes",{event:"UPDATE",schema:"public",table:"family_items",filter:f},p=>upItem(p.new))
+   .on("postgres_changes",{event:"DELETE",schema:"public",table:"family_items"},p=>{const id=p.old&&p.old.id;if(id&&items.some(x=>x.id===id)){items=items.filter(x=>x.id!==id);renderIbu()}})
    .subscribe();
 }
 function upEv(r){if(!r||!r.id)return;events=events.filter(e=>e.id!==r.id).concat(r);sortEv();renderBaby()}
@@ -641,6 +728,7 @@ function renderBaby(){
     return `<div class="row evrow"><div class="chip" style="background:${BCOL[e.type]}">${BICON[e.type]}</div><div class="lbl"><b>${esc(evTitle(e))}</b><div>${hm(s0)}${e1?` – ${hm(e1)} · ${hm2(e1-s0)}`:(e.type==="breast"||e.type==="sleep"?" · …":"")}${who?" · "+esc(t("by",{n:who})):""}</div></div>${isParent()?`<button class="del" data-act="del" data-id="${esc(e.id)}" aria-label="${esc(t("del_yes"))}"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3"/></svg></button>`:""}</div>`}).join(""):`<div class="row"><span class="lbl" style="color:var(--sub)">${esc(t("none_today"))}</span></div>`;
 }
 function tickBaby(){
+  tickIbu();
   if(view!=="baby"||!cloud)return;
   document.querySelectorAll("#runList .live").forEach(el=>el.textContent=dur(Date.now()-(+el.dataset.t0)));
   const a=$("lfAgo");if(a&&a.dataset.t0)a.textContent=t("ago",{x:hm2(Date.now()-(+a.dataset.t0))});
@@ -790,6 +878,135 @@ if(cfg.senOn){ /* iOS needs a tap to re-grant; others resume */
 
 /* resume active session that ran out while closed */
 if(active&&Date.now()-active.start>=lim(active))setTimeout(()=>finish(true),300);
+/* motion */
+const RM=()=>{try{return matchMedia("(prefers-reduced-motion: reduce)").matches}catch(e){return false}};
+const HEART='<svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 21s-7.5-4.6-9.6-9.3C1 8.5 3 5 6.5 5c2 0 3.6 1.1 4.5 2.6h2C13.9 6.1 15.5 5 17.5 5 21 5 23 8.5 21.6 11.7 19.5 16.4 12 21 12 21Z"/></svg>';
+const PAST=["--c-pink","--c-blue","--c-lav","--c-mint","--c-peach","--c-yellow"];
+function hearts(){
+  if(RM())return;const fx=$("fx");if(!fx||!fx.animate)return;
+  for(let i=0;i<6;i++){const d=document.createElement("div");d.innerHTML=HEART;const h=d.firstChild;h.style.color=`var(${PAST[i%PAST.length]})`;fx.appendChild(h);
+    const a=Math.random()*Math.PI*2,r=110+Math.random()*50,x=Math.cos(a)*r,y=Math.sin(a)*r-30,sc=.7+Math.random()*.6;
+    const an=h.animate([{transform:"translate(0,0) scale(.4)",opacity:0},{transform:`translate(${x*.4}px,${y*.4}px) scale(${sc})`,opacity:1,offset:.25},{transform:`translate(${x}px,${y}px) scale(${sc*.8})`,opacity:0}],{duration:900+Math.random()*300,easing:"cubic-bezier(.2,.7,.3,1)"});
+    an.onfinish=()=>h.remove()}
+}
+function bounce(el){if(RM()||!el||!el.animate)return;el.animate([{transform:"scale(1)"},{transform:"scale(1.16)"},{transform:"scale(1)"}],{duration:280,easing:"ease-out"})}
+function celebrate(){
+  if(RM())return;const c=$("confetti");if(!c||!c.animate)return;
+  for(let i=0;i<40;i++){const p=document.createElement("i");p.style.left=Math.random()*100+"%";p.style.background=`var(${PAST[i%PAST.length]})`;if(i%3===0)p.style.borderRadius="50%";c.appendChild(p);
+    const dx=(Math.random()-.5)*160,rot=(Math.random()-.5)*720,dur=1600+Math.random()*900;
+    const an=p.animate([{transform:"translate(0,0) rotate(0)",opacity:1},{transform:`translate(${dx}px,${innerHeight+40}px) rotate(${rot}deg)`,opacity:.9}],{duration:dur,delay:Math.random()*250,easing:"cubic-bezier(.25,.6,.45,1)"});
+    an.onfinish=()=>p.remove()}
+}
+
+/* Ibu: size, contractions, hospital bag, appointments */
+let items=[],ibuTab="contr",sizeWeek=null;
+const SIZES=[["🌱","biji popi","poppy seed",.1,0],["🌱","bijan","sesame seed",.2,0],["🫘","kacang dal","lentil",.6,0],["🫐","blueberi","blueberry",1.3,0],["🫘","kacang merah","kidney bean",1.6,1],["🍇","anggur","grape",2.3,2],["🍊","kumquat","kumquat",3.1,4],["🍓","strawberi","strawberry",4.1,7],["🍋","limau nipis","lime",5.4,14],["🍑","buah pic","peach",7.4,23],["🍋","lemon","lemon",8.7,43],["🍎","epal","apple",10.1,70],["🥑","avokado","avocado",11.6,100],["🍐","pear","pear",13,140],["🫑","lada benggala","bell pepper",14.2,190],["🍅","tomato besar","large tomato",15.3,240],["🍌","pisang","banana",25.6,300],["🥕","lobak merah","carrot",26.7,360],["🥭","mangga","mango",27.8,430],["🌽","jagung","ear of corn",28.9,500],["🍈","tembikai susu kecil","small cantaloupe",30,600],["🥦","brokoli besar","large broccoli",34.6,660],["🥬","salad","head of lettuce",35.6,760],["🥬","kubis","cabbage",36.6,875],["🍆","terung","eggplant",37.6,1000],["🎃","labu kecil","small pumpkin",38.6,1150],["🥥","kelapa","coconut",39.9,1300],["🍠","keledek besar","large sweet potato",41.1,1500],["🥬","sawi besar","big bok choy",42.4,1700],["🍍","nanas","pineapple",43.7,1900],["🍈","tembikai susu","cantaloupe",45,2100],["🍈","tembikai madu","honeydew melon",46.2,2400],["🥭","betik","papaya",47.4,2600],["🍉","tembikai kecil","small watermelon",48.6,2900],["🎃","labu","pumpkin",49.8,3100],["🍉","tembikai","watermelon",50.7,3300],["🍉","tembikai besar","large watermelon",51.2,3400]];
+const BAGDEF=[["doc","IC ibu & ayah|ID cards (mum & dad)"],["doc","Buku rekod antenatal (buku pink)|Antenatal record book"],["doc","Surat rujukan / kad panel / insurans|Referral letter / panel card / insurance"],["mum","Baju tidur longgar / baju menyusu|Loose nightwear / nursing tops"],["mum","Coli menyusu|Nursing bras"],["mum","Tuala wanita bersalin|Maternity pads"],["mum","Seluar dalam pakai buang|Disposable underwear"],["mum","Stokin & selipar|Socks & slippers"],["mum","Berus gigi, ubat gigi & toiletries|Toothbrush, toothpaste & toiletries"],["mum","Tudung / sarung / kain batik|Headscarf / sarong"],["mum","Ubat sendiri (jika ada)|Personal medication (if any)"],["baby","Baju baby 3–4 helai|3–4 baby outfits"],["baby","Bedung & selimut|Swaddles & blanket"],["baby","Topi, sarung tangan & kaki|Hat, mittens & booties"],["baby","Lampin newborn|Newborn diapers"],["baby","Tisu basah|Wet wipes"],["baby","Kerusi kereta baby|Infant car seat"],["dad","Pengecas & powerbank|Charger & power bank"],["dad","Baju salin|Change of clothes"],["dad","Snek & air|Snacks & water"],["dad","Duit tunai kecil|Small cash"]];
+const CATS=["doc","mum","baby","dad","other"];
+const uid4=()=>(crypto.randomUUID?crypto.randomUUID():Date.now().toString(36)+Math.random().toString(36).slice(2));
+async function loadItems(){const {data,error}=await sb.from("family_items").select("*").eq("family_id",fam.id).order("sort",{ascending:true}).limit(1000);if(error){items=[];return}items=data||[];
+  if(!items.some(x=>x.kind==="bag")&&isParent()){const rows=BAGDEF.map(([c,tt],i)=>({id:`${fam.id}:bag:${i}`,family_id:fam.id,kind:"bag",cat:c,title:tt,sort:i}));const {data:ins}=await sb.from("family_items").upsert(rows,{onConflict:"id",ignoreDuplicates:true}).select();if(ins)items=items.concat(ins.filter(r=>!items.some(x=>x.id===r.id)))}}
+function upItem(r){if(!r||!r.id)return;items=items.filter(x=>x.id!==r.id).concat(r);renderIbu()}
+const bagTitle=x=>{const p=(x.title||"").split("|");return cfg.lang==="en"&&p[1]?p[1]:p[0]};
+function weekNow(){const due=parseD(babyInfo().due);if(!due)return null;const n=new Date(),td=new Date(n.getFullYear(),n.getMonth(),n.getDate());return Math.floor((280-Math.round((due-td)/864e5))/7)}
+const fmtW=g=>g>=1000?(g/1000).toFixed(1)+" kg":g+" g";
+function renderSize(){
+  const w0=weekNow(),el=$("szWrap");if(!el)return;
+  if(w0==null){el.innerHTML=`<div class="szc"><div class="sze">🤰</div><div class="szt"><div class="sub" style="font-size:14px">${esc(t("size_need"))}</div></div><button class="btn tint" style="width:auto;padding:0 14px;min-height:40px" data-act="goset">${esc(t("set_due"))}</button></div>`;return}
+  if(sizeWeek==null)sizeWeek=Math.min(40,Math.max(4,w0));const w=sizeWeek,z=SIZES[w-4];
+  el.innerHTML=`<div class="szc"><button class="szn" data-act="szp" aria-label="‹" ${w<=4?"disabled":""}>‹</button><div class="sze" aria-hidden="true">${z[0]}</div><div class="szt"><div class="lbl2">${esc(t("week_n",{w}))}${w===w0?" · "+esc(t("this_week")):""}</div><div class="big">${esc(t("size_as",{f:cfg.lang==="en"?z[2]:z[1]}))}</div><div class="sub">≈ ${z[3]} cm${z[4]?" · "+fmtW(z[4]):""} · ${esc(t("approx"))}</div></div><button class="szn" data-act="szn" aria-label="›" ${w>=40?"disabled":""}>›</button></div>`;
+}
+$("szWrap").onclick=e=>{const b=e.target.closest("[data-act]");if(!b)return;const a=b.dataset.act;if(a==="szp"){sizeWeek=Math.max(4,sizeWeek-1);renderSize()}else if(a==="szn"){sizeWeek=Math.min(40,sizeWeek+1);renderSize()}else if(a==="goset")document.querySelector('nav button[data-v=set]').click()};
+$("ibuSeg").onclick=e=>{const b=e.target.closest("button");if(!b)return;ibuTab=b.dataset.p;renderIbu()};
+/* contractions */
+function contrs(){return cloud?items.filter(x=>x.kind==="contraction").map(x=>({id:x.id,s:tms(x.start_at),e:x.end_at?tms(x.end_at):null})).sort((a,b)=>a.s-b.s):LS.get("tk_contr",[]).slice().sort((a,b)=>a.s-b.s)}
+async function saveContr(c){
+  if(cloud){const row={id:c.id,family_id:fam.id,kind:"contraction",start_at:new Date(c.s).toISOString(),end_at:c.e?new Date(c.e).toISOString():null};
+    items=items.filter(x=>x.id!==c.id).concat(Object.assign({data:{}},row));renderContr();
+    const {error}=await sb.from("family_items").upsert(row);if(error)toast(t("sync_fail"));return}
+  const l=LS.get("tk_contr",[]).filter(x=>x.id!==c.id);l.push(c);LS.set("tk_contr",l.slice(-300));renderContr();
+}
+$("cBtn").onclick=()=>{const l=contrs(),run=l.find(c=>!c.e);try{navigator.vibrate?.(30)}catch(e){}
+  if(run){run.e=Date.now();saveContr(run)}else saveContr({id:uid4(),s:Date.now(),e:null});bounce($("cBtn"))};
+$("cClear").onclick=()=>sheet({color:"var(--red)",icon:"warn",title:t("c_clear_t"),body:"",buttons:[{label:t("c_clear"),cls:"danger",fn:async()=>{
+  if(cloud){const ids=items.filter(x=>x.kind==="contraction").map(x=>x.id);if(!ids.length)return;const {error}=await sb.from("family_items").delete().in("id",ids);if(error){toast(t("no_perm"));return}items=items.filter(x=>x.kind!=="contraction")}else LS.set("tk_contr",[]);renderContr()}},{label:t("back")}]});
+const mmss=ms=>{const s=Math.max(0,Math.round(ms/1000));return Math.floor(s/60)+":"+String(s%60).padStart(2,"0")};
+function renderContr(){
+  const l=contrs(),run=l.find(c=>!c.e),now=Date.now();
+  $("cBtn").classList.toggle("on",!!run);$("cLab").textContent=run?t("c_stop"):t("c_start");
+  $("cTime").textContent=run?mmss(now-run.s):"0:00";$("cTime").dataset.t0=run?run.s:"";
+  const done=l.filter(c=>c.e),hr=done.filter(c=>now-c.s<=3600e3);
+  const avgD=hr.length?hr.reduce((a,c)=>a+(c.e-c.s),0)/hr.length:null;
+  const gaps=[];for(let i=1;i<l.length;i++)if(now-l[i].s<=3600e3)gaps.push(l[i].s-l[i-1].s);
+  const avgG=gaps.length?gaps.reduce((a,b)=>a+b,0)/gaps.length:null;
+  $("cN").textContent=hr.length;$("cDur").textContent=avgD?mmss(avgD):"–";$("cGap").textContent=avgG?mmss(avgG):"–";
+  const w=weekNow(),pat=hr.length>=10&&avgG&&avgG<=5.5*60e3&&avgD>=45e3&&(now-hr[0].s)>=50*60e3;
+  let adv="";
+  if(w!=null&&w<37)adv+=`<div class="advice warn"><b>${esc(t("c_pre_t"))}</b>${esc(t("c_pre"))}</div>`;
+  adv+=pat?`<div class="advice go"><b>${esc(t("c_go_t"))}</b>${esc(t("c_go"))}</div>`:`<div class="advice"><b>${esc(t("c_info_t"))}</b>${esc(t("c_info"))}</div>`;
+  adv+=`<div class="advice"><b>${esc(t("c_now_t"))}</b>${esc(t("c_now"))}</div>`;
+  $("cAdvice").innerHTML=adv;
+  const rows=l.slice().reverse().slice(0,30);
+  $("cList").innerHTML=rows.length?rows.map(c=>{const i=l.indexOf(c),prev=i>0?l[i-1]:null;
+    return `<div class="row"><span class="lbl" style="font-variant-numeric:tabular-nums">${hm(c.s)}</span><span class="val">${c.e?esc(t("c_lasted",{d:mmss(c.e-c.s)})):"…"}${prev?" · "+esc(t("c_gapof",{g:mmss(c.s-prev.s)})):""}</span></div>`}).join(""):`<div class="row"><span class="lbl" style="color:var(--sub)">${esc(t("c_none"))}</span></div>`;
+  $("cClear").hidden=!l.length||(cloud&&!isParent());
+}
+/* hospital bag */
+function gateHTML(){return `<div class="group empty"><div style="margin-bottom:14px">${esc(t("need_login"))}</div><button class="btn primary" data-act="goset">${esc(t("go_settings"))}</button></div>`}
+function renderBag(){
+  const g=$("bagGate"),m=$("bagMain");if(!cloud){g.innerHTML=gateHTML();g.hidden=false;m.hidden=true;return}g.hidden=true;m.hidden=false;
+  const bag=items.filter(x=>x.kind==="bag").sort((a,b)=>(a.sort||0)-(b.sort||0)||(tms(a.created_at)-tms(b.created_at)));
+  const dn=bag.filter(x=>x.done).length;$("bagCount").textContent=`${dn}/${bag.length}`;$("bagBar").style.width=bag.length?(dn/bag.length*100)+"%":"0";
+  $("bagList").innerHTML=CATS.map(c=>{const l=bag.filter(x=>(x.cat||"other")===c);if(!l.length)return"";
+    return `<p class="ghead">${esc(t("cat_"+c))}</p><div class="group">`+l.map(x=>`<div class="row"><button class="chk${x.done?" on":""}" data-act="tick" data-id="${esc(x.id)}" aria-label="${esc(bagTitle(x))}" aria-pressed="${!!x.done}">${x.done?'<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round"><path d="m5 12.5 4.5 4.5L19 7.5"/></svg>':""}</button><span class="lbl${x.done?" done-t":""}">${esc(bagTitle(x))}</span>${isParent()?`<button class="del" data-act="bdel" data-id="${esc(x.id)}" aria-label="${esc(t("del_yes"))}"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M6 6l12 12M18 6 6 18"/></svg></button>`:""}</div>`).join("")+`</div>`}).join("");
+  const sel=$("bagCat");if(!sel.options.length||sel.dataset.lang!==cfg.lang){const v=sel.value||"mum";sel.innerHTML=CATS.map(c=>`<option value="${c}">${esc(t("cat_"+c))}</option>`).join("");sel.value=v;sel.dataset.lang=cfg.lang}
+  $("bagNew").placeholder=t("bag_ph");
+}
+$("pBag").onclick=async e=>{const b=e.target.closest("[data-act]");if(!b)return;const a=b.dataset.act,id=b.dataset.id;
+  if(a==="goset")document.querySelector('nav button[data-v=set]').click();
+  else if(a==="tick"){const x=items.find(i=>i.id===id);if(!x)return;x.done=!x.done;renderBag();bounce(b);const {error}=await sb.from("family_items").update({done:x.done}).eq("id",id);if(error){x.done=!x.done;renderBag();toast(t("sync_fail"))}}
+  else if(a==="bdel"){const {data,error}=await sb.from("family_items").delete().eq("id",id).select();if(error||!data||!data.length){toast(t("no_perm"));return}items=items.filter(i=>i.id!==id);renderBag()}};
+$("bagAdd").onclick=async()=>{const v=($("bagNew").value||"").trim();if(!v||!cloud)return;const row={id:uid4(),family_id:fam.id,kind:"bag",cat:$("bagCat").value,title:v,sort:1000+items.length};
+  $("bagNew").value="";const {data,error}=await sb.from("family_items").insert(row).select().single();if(error){toast(t("sync_fail"));return}upItem(data)};
+$("bagNew").onkeydown=e=>{if(e.key==="Enter")$("bagAdd").click()};
+/* appointments */
+const appts=()=>items.filter(x=>x.kind==="appt"&&x.start_at);
+const dfmt=ms=>new Date(ms).toLocaleDateString(loc(),{weekday:"short",day:"numeric",month:"short"})+", "+hm(ms);
+function apptRow(x){const d=x.data||{},bits=[];if(d.weight)bits.push(d.weight+" kg");if(d.sys&&d.dia)bits.push(d.sys+"/"+d.dia);
+  return `<button class="row apr" data-act="aedit" data-id="${esc(x.id)}" style="width:100%;text-align:left"><div class="chip" style="background:var(--c-peach)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><rect x="3.5" y="5" width="17" height="15" rx="3"/><path d="M3.5 10h17M8 3v4M16 3v4"/></svg></div><div class="lbl"><b>${esc(dfmt(tms(x.start_at)))}</b><div>${esc(x.title||t("a_title"))}${bits.length?" · "+esc(bits.join(" · ")):""}</div></div><span class="val">›</span></button>`}
+function renderAppt(){
+  const g=$("apptGate"),m=$("apptMain");if(!cloud){g.innerHTML=gateHTML();g.hidden=false;m.hidden=true;return}g.hidden=true;m.hidden=false;
+  const now=Date.now(),l=appts(),up=l.filter(x=>tms(x.start_at)>=now-3*3600e3).sort((a,b)=>tms(a.start_at)-tms(b.start_at)),past=l.filter(x=>tms(x.start_at)<now-3*3600e3).sort((a,b)=>tms(b.start_at)-tms(a.start_at));
+  const none=`<div class="row"><span class="lbl" style="color:var(--sub)">${esc(t("a_none"))}</span></div>`;
+  $("apptUp").innerHTML=up.length?up.map(apptRow).join(""):none;$("apptPast").innerHTML=past.length?past.map(apptRow).join(""):none;
+}
+function renderNextAppt(){const el=$("nextAppt");if(!cloud){el.hidden=true;return}const now=Date.now(),n=appts().filter(x=>tms(x.start_at)>=now-3*3600e3).sort((a,b)=>tms(a.start_at)-tms(b.start_at))[0];
+  if(!n){el.hidden=true;return}el.hidden=false;el.innerHTML=`<span style="font-weight:800">${esc(t("a_next"))}:</span><span style="flex:1">${esc(dfmt(tms(n.start_at)))}${n.title?" · "+esc(n.title):""}</span>`}
+const toLocalInput=ms=>{const d=new Date(ms),p=n=>String(n).padStart(2,"0");return `${d.getFullYear()}-${p(d.getMonth()+1)}-${p(d.getDate())}T${p(d.getHours())}:${p(d.getMinutes())}`};
+function sheetAppt(x){
+  const d=(x&&x.data)||{},def=new Date();def.setDate(def.getDate()+1);def.setHours(9,0,0,0);
+  const sh=openSheet(`<h2>${esc(t("a_title"))}</h2><form id="aForm">
+    <label for="aWhen">${esc(t("a_when"))}</label><input type="datetime-local" id="aWhen" required value="${toLocalInput(x?tms(x.start_at):def.getTime())}">
+    <label for="aPlace">${esc(t("a_place"))}</label><input type="text" id="aPlace" maxlength="80" placeholder="${esc(t("a_place_ph"))}" value="${esc((x&&x.title)||"")}">
+    <label for="aQ">${esc(t("a_q"))}</label><textarea id="aQ" maxlength="600">${esc(d.q||"")}</textarea>
+    <div class="three"><div><label for="aW">${esc(t("a_w"))}</label><input type="number" id="aW" inputmode="decimal" step="0.1" min="30" max="200" value="${esc(d.weight||"")}"></div><div><label for="aS">${esc(t("a_sys"))}</label><input type="number" id="aS" inputmode="numeric" min="60" max="250" value="${esc(d.sys||"")}"></div><div><label for="aD">${esc(t("a_dia"))}</label><input type="number" id="aD" inputmode="numeric" min="30" max="160" value="${esc(d.dia||"")}"></div></div>
+    <label for="aN">${esc(t("a_note"))}</label><textarea id="aN" maxlength="1000">${esc(d.note||"")}</textarea>
+    <button class="btn primary" type="submit">${esc(t("save"))}</button>${x&&isParent()?`<button class="btn danger" type="button" id="aDel">${esc(t("del_yes"))}</button>`:""}</form>`);
+  sh.querySelector("#aForm").onsubmit=async ev=>{ev.preventDefault();const w=$("aWhen").value;if(!w)return;
+    const row={id:x?x.id:uid4(),family_id:fam.id,kind:"appt",title:($("aPlace").value||"").trim()||null,start_at:new Date(w).toISOString(),data:{q:$("aQ").value.trim(),note:$("aN").value.trim(),weight:$("aW").value||"",sys:$("aS").value||"",dia:$("aD").value||""}};
+    closeSheet();const {data,error}=await sb.from("family_items").upsert(row).select().single();if(error){toast(t("sync_fail"));return}upItem(data)};
+  const del=sh.querySelector("#aDel");if(del)del.onclick=async()=>{closeSheet();const {data,error}=await sb.from("family_items").delete().eq("id",x.id).select();if(error||!data||!data.length){toast(t("no_perm"));return}items=items.filter(i=>i.id!==x.id);renderIbu()};
+}
+$("apptAdd").onclick=()=>{if(cloud)sheetAppt(null)};
+$("pAppt").onclick=e=>{const b=e.target.closest("[data-act]");if(!b)return;if(b.dataset.act==="goset")document.querySelector('nav button[data-v=set]').click();else if(b.dataset.act==="aedit"){const x=items.find(i=>i.id===b.dataset.id);if(x)sheetAppt(x)}};
+function renderIbu(){
+  if(!$("v-ibu"))return;renderSize();renderNextAppt();
+  document.querySelectorAll("#ibuSeg button").forEach(b=>b.setAttribute("aria-pressed",b.dataset.p===ibuTab));
+  $("pContr").hidden=ibuTab!=="contr";$("pBag").hidden=ibuTab!=="bag";$("pAppt").hidden=ibuTab!=="appt";
+  if(ibuTab==="contr")renderContr();else if(ibuTab==="bag")renderBag();else renderAppt();
+}
+function tickIbu(){if(view!=="ibu"||ibuTab!=="contr")return;const el=$("cTime");if(el&&el.dataset.t0)el.textContent=mmss(Date.now()-(+el.dataset.t0))}
+
 /* baby info (due date, name) */
 function babyInfo(){return fam?{due:fam.due||"",name:fam.baby||""}:LS.get("tk_baby",{due:"",name:""})}
 const parseD=s=>{if(!s)return null;const [y,m,d]=s.split("-").map(Number);return y?new Date(y,m-1,d):null};
