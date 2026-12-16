@@ -41,15 +41,33 @@ async function vapid() {
   return d2!.value as { publicKey: string; privateKey: string };
 }
 
+async function internalSecret() {
+  const { data } = await admin.from("app_secrets").select("value").eq("name", "internal").maybeSingle();
+  if (data?.value?.s) return data.value.s as string;
+  const v = { s: crypto.randomUUID() + crypto.randomUUID() };
+  await admin.from("app_secrets").upsert({ name: "internal", value: v }, { onConflict: "name", ignoreDuplicates: true });
+  const { data: d2 } = await admin.from("app_secrets").select("value").eq("name", "internal").single();
+  return d2!.value.s as string;
+}
+const TOTAL_MS = 5 * 60 * 1000; // ulang selama 5 minit
+const EVERY_MS = 3000; // setiap 3 saat
+const SLICE_MS = 110000; // satu fungsi jalan ~110 saat, kemudian sambung dengan fungsi baru
+
 Deno.serve(async (req) => {
   if (req.method === "OPTIONS") return new Response("ok", { headers: cors });
   try {
-    const jwt = (req.headers.get("Authorization") || "").replace(/^Bearer\s+/i, "");
-    const { data: u } = await admin.auth.getUser(jwt);
-    const user = u?.user;
-    if (!user) return json({ error: "unauthorized" }, 401);
-
     const body = await req.json().catch(() => ({}));
+    // Sambungan dalaman (fungsi panggil diri sendiri untuk teruskan ulangan)
+    const cont = req.headers.get("x-kk-internal");
+    let user: { id: string } | null = null;
+    if (cont) {
+      if (cont !== (await internalSecret())) return json({ error: "unauthorized" }, 401);
+    } else {
+      const jwt = (req.headers.get("Authorization") || "").replace(/^Bearer\s+/i, "");
+      const { data: u } = await admin.auth.getUser(jwt);
+      user = u?.user ?? null;
+      if (!user) return json({ error: "unauthorized" }, 401);
+    }
     const keys = await vapid();
     if (body.action === "vapid") return json({ publicKey: keys.publicKey });
 
@@ -57,9 +75,10 @@ Deno.serve(async (req) => {
       const { data: al } = await admin.from("alerts").select("*").eq("id", body.alert_id).single();
       if (!al) return json({ error: "not found" }, 404);
       const { data: mem } = await admin.from("family_members").select("user_id,display_name").eq("family_id", al.family_id);
-      if (!mem?.some((m) => m.user_id === user.id) || al.created_by !== user.id) return json({ error: "forbidden" }, 403);
-      const sender = (mem.find((m) => m.user_id === user.id)?.display_name || "Ahli keluarga").split(" ")[0];
-      const targets = mem.filter((m) => m.user_id !== user.id).map((m) => m.user_id);
+      if (!cont && (!mem?.some((m) => m.user_id === user!.id) || al.created_by !== user!.id)) return json({ error: "forbidden" }, 403);
+      const from = al.created_by as string;
+      const sender = (mem?.find((m) => m.user_id === from)?.display_name || "Ahli keluarga").split(" ")[0];
+      const targets = (mem || []).filter((m) => m.user_id !== from).map((m) => m.user_id);
       if (!targets.length) return json({ sent: 0 });
       webpush.setVapidDetails("mailto:zuhairiz997@gmail.com", keys.publicKey, keys.privateKey);
       const title = "🚨 KECEMASAN: " + (LABEL[al.kind] || "Kecemasan");
@@ -91,12 +110,27 @@ Deno.serve(async (req) => {
         console.log("SOS", al.id, "round", n, "left", left.length, "devices", (subs || []).length, "sent", sent);
         return sent;
       };
-      const sent = await round(1);
-      // Ulang setiap 3 saat selama ~2 minit sampai semua tekan "Saya nampak" atau SOS selesai
+      const t0: number = cont ? Number(body.t0) : Date.now();
+      let n: number = cont ? Number(body.n) : 1;
+      if (cont && Date.now() - t0 > TOTAL_MS) return json({ done: true });
+      const sent = await round(n);
+      // Ulang setiap 3 saat selama 5 minit sampai semua tekan "Saya nampak" atau SOS selesai.
+      // Satu fungsi hanya boleh hidup ~150 saat, jadi selepas ~110 saat ia panggil fungsi baru untuk sambung.
+      const sliceStart = Date.now();
       const repeat = (async () => {
-        const t0 = Date.now();
-        for (let n = 2; Date.now() - t0 < 120000; n++) {
-          await new Promise((r) => setTimeout(r, 3000));
+        if (sent < 0) return;
+        while (Date.now() - t0 < TOTAL_MS) {
+          await new Promise((r) => setTimeout(r, EVERY_MS));
+          n++;
+          if (Date.now() - sliceStart > SLICE_MS) {
+            console.log("SOS", al.id, "continue at round", n);
+            await fetch(url + "/functions/v1/send-alert", {
+              method: "POST",
+              headers: { "Content-Type": "application/json", apikey: Deno.env.get("SUPABASE_ANON_KEY") || "", "x-kk-internal": await internalSecret() },
+              body: JSON.stringify({ action: "alert", alert_id: al.id, t0, n }),
+            }).catch((e) => console.log("SOS continue failed", String(e)));
+            return;
+          }
           if ((await round(n)) < 0) break;
         }
       })();
