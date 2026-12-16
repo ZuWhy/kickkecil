@@ -71,16 +71,17 @@ Deno.serve(async (req) => {
         const left = targets.filter((t) => !acked.includes(t));
         if (!left.length) { console.log("SOS", al.id, "round", n, "stop: all acked"); return -1; }
         const { data: subs } = await admin.from("push_subscriptions").select("*").in("user_id", left);
-        const payload = JSON.stringify({
+        // Android/Chrome (FCM): satu notifikasi yang diganti dan bergetar semula. iPhone (Apple): notifikasi baru setiap kali.
+        const payload = (apple: boolean) => JSON.stringify({
           title: n > 1 ? title + " (" + n + ")" : title,
           body: sender + " perlukan bantuan sekarang. Buka KickKecil dan tekan Saya nampak.",
-          tag: "alert-" + al.id + "-" + n,
+          tag: "alert-" + al.id + "-" + (apple ? n : 0),
           url: "/kickkecil/?alert=" + al.id,
         });
         let sent = 0;
         await Promise.all((subs || []).map(async (s) => {
           try {
-            await webpush.sendNotification({ endpoint: s.endpoint, keys: { p256dh: s.p256dh, auth: s.auth } }, payload, { TTL: 300, urgency: "high" });
+            await webpush.sendNotification({ endpoint: s.endpoint, keys: { p256dh: s.p256dh, auth: s.auth } }, payload(s.endpoint.includes("push.apple.com")), { TTL: 120, urgency: "high" });
             sent++;
           } catch (e) {
             const code = (e as { statusCode?: number }).statusCode;
