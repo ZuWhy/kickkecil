@@ -92,11 +92,11 @@ Deno.serve(async (req) => {
         return sent;
       };
       const sent = await round(1);
-      // Ulang setiap 5 saat selama ~2 minit sampai semua tekan "Saya nampak" atau SOS selesai
+      // Ulang setiap 3 saat selama ~2 minit sampai semua tekan "Saya nampak" atau SOS selesai
       const repeat = (async () => {
         const t0 = Date.now();
         for (let n = 2; Date.now() - t0 < 120000; n++) {
-          await new Promise((r) => setTimeout(r, 5000));
+          await new Promise((r) => setTimeout(r, 3000));
           if ((await round(n)) < 0) break;
         }
       })();
