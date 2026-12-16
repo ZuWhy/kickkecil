@@ -303,7 +303,7 @@ input[type=range]{accent-color:var(--blue);width:140px}
 .ob .in{width:min(100%,440px);margin:auto 0;display:flex;flex-direction:column;gap:14px}
 .ob .logo{width:112px;height:112px;border-radius:28px;margin:0 auto 6px;box-shadow:0 16px 40px color-mix(in srgb,var(--c-pink) 50%,transparent)}
 .ob h2{font-size:36px;font-weight:800;letter-spacing:-.02em;text-align:center;margin:0}
-.ob .tag{color:var(--sub);text-align:center;margin:-6px 0 18px;font-size:17px}
+.ob .obtag{color:var(--sub);text-align:center;margin:-6px 0 18px;font-size:17px}
 .ob .card{background:var(--card);border-radius:22px;padding:18px;display:flex;flex-direction:column;gap:12px;box-shadow:0 8px 30px rgba(60,30,60,.08)}
 .ob .card h3{margin:0;font-size:19px;font-weight:800}
 .ob label{font-size:13px;color:var(--sub);font-weight:700;display:block;margin-bottom:-6px}
@@ -832,7 +832,7 @@ function obShow(step){
   const o=$("ob");o.hidden=false;const b=babyInfo();
   const babyFields=(pre)=>`<label for="${pre}Due">${esc(t("due"))}</label><input type="date" id="${pre}Due" value="${esc(b.due||"")}"><label for="${pre}Name">${esc(t("baby_name"))}</label><input type="text" id="${pre}Name" maxlength="40" placeholder="${esc(t("baby_name_ph"))}" value="${esc(b.name||"")}">`;
   if(step==="welcome"){
-    o.innerHTML=`<div class="in"><img class="logo" src="icon-180.png" alt=""><h2>KickKecil</h2><p class="tag">${esc(t("ob_tag"))}</p>
+    o.innerHTML=`<div class="in"><img class="logo" src="icon-180.png" alt=""><h2>KickKecil</h2><p class="obtag">${esc(t("ob_tag"))}</p>
       <button class="gbtn" id="obG">${GLOGO}<span>${esc(t("signin"))}</span></button>
       <div class="or">${esc(t("or"))}</div>
       <button class="guest" id="obGuest">${esc(t("ob_guest"))}</button>
@@ -846,7 +846,7 @@ function obShow(step){
     $("gSave").onclick=()=>{LS.set("tk_baby",{due:$("gDue").value||"",name:($("gName").value||"").trim()});obDone()};
     $("gSkip").onclick=obDone;
   }else{
-    o.innerHTML=`<div class="in"><h2 style="font-size:30px">${esc(t("ob_fam_t"))}</h2><p class="tag">${esc(dispName())}</p>
+    o.innerHTML=`<div class="in"><h2 style="font-size:30px">${esc(t("ob_fam_t"))}</h2><p class="obtag">${esc(dispName())}</p>
       <div class="card"><h3>${esc(t("ob_new"))}</h3><label for="famNew">${esc(t("fam_create"))}</label><input type="text" id="famNew" maxlength="40" placeholder="${esc(t("fam_name_ph"))}">${babyFields("f")}<button class="btn primary" id="fGo">${esc(t("create"))}</button></div>
       <div class="or">${esc(t("or"))}</div>
       <div class="card"><h3>${esc(t("ob_have"))}</h3><input type="text" id="jCode" maxlength="12" autocapitalize="characters" placeholder="${esc(t("code_ph"))}"><button class="btn mint" id="jGo">${esc(t("join"))}</button></div>
