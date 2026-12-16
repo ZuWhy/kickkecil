@@ -81,7 +81,7 @@ Deno.serve(async (req) => {
       const targets = (mem || []).filter((m) => m.user_id !== from).map((m) => m.user_id);
       if (!targets.length) return json({ sent: 0 });
       webpush.setVapidDetails("mailto:zuhairiz997@gmail.com", keys.publicKey, keys.privateKey);
-      const title = "🚨 KECEMASAN: " + (LABEL[al.kind] || "Kecemasan");
+      const title = "🚨 " + sender + ": " + (LABEL[al.kind] || "Kecemasan");
       // Hantar satu pusingan kepada ahli yang belum tekan "Saya nampak"
       const round = async (n: number) => {
         const { data: cur } = await admin.from("alerts").select("ack_by,resolved_at").eq("id", al.id).single();
@@ -92,8 +92,8 @@ Deno.serve(async (req) => {
         const { data: subs } = await admin.from("push_subscriptions").select("*").in("user_id", left);
         // Android/Chrome (FCM): satu notifikasi yang diganti dan bergetar semula. iPhone (Apple): notifikasi baru setiap kali.
         const payload = (apple: boolean) => JSON.stringify({
-          title: n > 1 ? title + " (" + n + ")" : title,
-          body: sender + " perlukan bantuan sekarang. Buka KickKecil dan tekan Saya nampak.",
+          title,
+          body: "Respon Now!!!" + (n > 1 ? " (" + n + ")" : ""),
           tag: "alert-" + al.id + "-" + (apple ? n : 0),
           url: "/kickkecil/?alert=" + al.id,
         });
