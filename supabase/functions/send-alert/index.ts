@@ -66,10 +66,10 @@ Deno.serve(async (req) => {
       // Hantar satu pusingan kepada ahli yang belum tekan "Saya nampak"
       const round = async (n: number) => {
         const { data: cur } = await admin.from("alerts").select("ack_by,resolved_at").eq("id", al.id).single();
-        if (!cur || cur.resolved_at) return -1;
+        if (!cur || cur.resolved_at) { console.log("SOS", al.id, "round", n, "stop: resolved"); return -1; }
         const acked: string[] = cur.ack_by || [];
         const left = targets.filter((t) => !acked.includes(t));
-        if (!left.length) return -1;
+        if (!left.length) { console.log("SOS", al.id, "round", n, "stop: all acked"); return -1; }
         const { data: subs } = await admin.from("push_subscriptions").select("*").in("user_id", left);
         const payload = JSON.stringify({
           title: n > 1 ? title + " (" + n + ")" : title,
@@ -87,6 +87,7 @@ Deno.serve(async (req) => {
             if (code === 404 || code === 410) await admin.from("push_subscriptions").delete().eq("endpoint", s.endpoint);
           }
         }));
+        console.log("SOS", al.id, "round", n, "left", left.length, "devices", (subs || []).length, "sent", sent);
         return sent;
       };
       const sent = await round(1);
