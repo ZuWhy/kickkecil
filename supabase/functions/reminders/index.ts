@@ -51,8 +51,10 @@ async function claim(family_id: string, key: string) {
 
 Deno.serve(async (req) => {
   try {
-    const { data: sec } = await admin.from("app_secrets").select("value").eq("name", "cron").single();
-    if (!sec || req.headers.get("x-cron-secret") !== sec.value.secret) return json({ error: "forbidden" }, 403);
+    const { data: sec, error: secErr } = await admin.from("app_secrets").select("value").eq("name", "cron").single();
+    const hdr = req.headers.get("x-cron-secret") || "";
+    if (!sec || hdr !== sec.value.secret)
+      return json({ error: "forbidden", diag: { hasKey: svc.length > 0, keyKind: svc.slice(0, 7), secRead: !!sec, secErr: secErr?.message || null, hdrLen: hdr.length } }, 403);
     const { data: vk } = await admin.from("app_secrets").select("value").eq("name", "vapid").maybeSingle();
     if (!vk?.value?.publicKey) return json({ ok: true, note: "no vapid yet" });
     webpush.setVapidDetails("mailto:zuhairiz997@gmail.com", vk.value.publicKey, vk.value.privateKey);
