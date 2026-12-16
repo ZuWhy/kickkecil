@@ -1,0 +1,88 @@
+// KickKecil: hantar push notification kecemasan kepada ahli keluarga.
+// Kunci VAPID dijana sekali dan disimpan dalam jadual app_secrets (hanya server boleh baca).
+import { createClient } from "npm:@supabase/supabase-js@2.49.4";
+import webpush from "npm:web-push@3.6.7";
+
+const url = Deno.env.get("SUPABASE_URL")!;
+const svc =
+  Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") ||
+  (() => {
+    try {
+      const j = JSON.parse(Deno.env.get("SUPABASE_SECRET_KEYS") || "{}");
+      return (Object.values(j)[0] as string) || "";
+    } catch {
+      return "";
+    }
+  })();
+const admin = createClient(url, svc, { auth: { persistSession: false } });
+
+const cors = {
+  "Access-Control-Allow-Origin": "*",
+  "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type",
+  "Access-Control-Allow-Methods": "POST, OPTIONS",
+};
+const json = (b: unknown, status = 200) =>
+  new Response(JSON.stringify(b), { status, headers: { ...cors, "Content-Type": "application/json" } });
+
+const LABEL: Record<string, string> = {
+  labor: "Nak bersalin",
+  water: "Air ketuban pecah",
+  bleed: "Pendarahan",
+  call: "Tolong call saya",
+  other: "Kecemasan",
+};
+
+async function vapid() {
+  const { data } = await admin.from("app_secrets").select("value").eq("name", "vapid").maybeSingle();
+  if (data?.value?.publicKey) return data.value as { publicKey: string; privateKey: string };
+  const k = webpush.generateVAPIDKeys();
+  await admin.from("app_secrets").upsert({ name: "vapid", value: k }, { onConflict: "name", ignoreDuplicates: true });
+  const { data: d2 } = await admin.from("app_secrets").select("value").eq("name", "vapid").single();
+  return d2!.value as { publicKey: string; privateKey: string };
+}
+
+Deno.serve(async (req) => {
+  if (req.method === "OPTIONS") return new Response("ok", { headers: cors });
+  try {
+    const jwt = (req.headers.get("Authorization") || "").replace(/^Bearer\s+/i, "");
+    const { data: u } = await admin.auth.getUser(jwt);
+    const user = u?.user;
+    if (!user) return json({ error: "unauthorized" }, 401);
+
+    const body = await req.json().catch(() => ({}));
+    const keys = await vapid();
+    if (body.action === "vapid") return json({ publicKey: keys.publicKey });
+
+    if (body.action === "alert" && body.alert_id) {
+      const { data: al } = await admin.from("alerts").select("*").eq("id", body.alert_id).single();
+      if (!al) return json({ error: "not found" }, 404);
+      const { data: mem } = await admin.from("family_members").select("user_id,display_name").eq("family_id", al.family_id);
+      if (!mem?.some((m) => m.user_id === user.id) || al.created_by !== user.id) return json({ error: "forbidden" }, 403);
+      const sender = (mem.find((m) => m.user_id === user.id)?.display_name || "Ahli keluarga").split(" ")[0];
+      const targets = mem.filter((m) => m.user_id !== user.id).map((m) => m.user_id);
+      if (!targets.length) return json({ sent: 0 });
+      const { data: subs } = await admin.from("push_subscriptions").select("*").in("user_id", targets);
+      webpush.setVapidDetails("mailto:zuhairiz997@gmail.com", keys.publicKey, keys.privateKey);
+      const payload = JSON.stringify({
+        title: "🚨 KECEMASAN: " + (LABEL[al.kind] || "Kecemasan"),
+        body: sender + " perlukan bantuan sekarang. Buka KickKecil.",
+        tag: "alert-" + al.id,
+        url: "/kickkecil/?alert=" + al.id,
+      });
+      let sent = 0;
+      for (const s of subs || []) {
+        try {
+          await webpush.sendNotification({ endpoint: s.endpoint, keys: { p256dh: s.p256dh, auth: s.auth } }, payload, { TTL: 900, urgency: "high" });
+          sent++;
+        } catch (e) {
+          const code = (e as { statusCode?: number }).statusCode;
+          if (code === 404 || code === 410) await admin.from("push_subscriptions").delete().eq("endpoint", s.endpoint);
+        }
+      }
+      return json({ sent, devices: (subs || []).length });
+    }
+    return json({ error: "bad request" }, 400);
+  } catch (e) {
+    return json({ error: String(e) }, 500);
+  }
+});
