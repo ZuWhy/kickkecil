@@ -1149,6 +1149,7 @@ function sirenStart(){
   setTimeout(sndCheck,400);
 }
 function sndCheck(){const b=$("sndBtn");if(b)b.hidden=!!(audioCtx&&audioCtx.state==="running")}
+function clearAlertNotifs(id){try{navigator.serviceWorker.getRegistration().then(r=>r&&r.getNotifications()).then(ns=>(ns||[]).forEach(n=>{if((n.tag||"").startsWith("alert-"+id))n.close()})).catch(()=>{})}catch(e){}}
 function sirenStop(){clearInterval(sirenT);sirenT=null;try{if(navigator.audioSession)navigator.audioSession.type="auto"}catch(e){}try{navigator.vibrate?.(0)}catch(e){}}
 async function loadAlerts(){const since=new Date(Date.now()-12*3600e3).toISOString();const {data}=await sb.from("alerts").select("*").eq("family_id",fam.id).is("resolved_at",null).gte("created_at",since).order("created_at",{ascending:false}).limit(20);alerts=data||[]}
 function upAlert(r){if(!r||!r.id)return;alerts=alerts.filter(a=>a.id!==r.id);if(!r.resolved_at)alerts.unshift(r);alerts.sort((a,b)=>tms(b.created_at)-tms(a.created_at));renderAlerts()}
@@ -1166,7 +1167,7 @@ function renderAlerts(){
     ov.innerHTML=`<div class="ic">${SOSIC}</div><p style="font-weight:800;letter-spacing:.06em">SOS</p><h2>${esc(kindT(inc.kind))}</h2><p>${esc(t("sos_from",{n:nameOf(inc.created_by)||"–",x:hm(tms(inc.created_at))}))}</p>${ml?`<a href="${ml}" target="_blank" rel="noopener">${esc(t("sos_map"))}</a>`:""}<button class="ab" id="sndBtn" hidden style="background:#fff;color:#C4222A">🔊 ${esc(t("sos_sound"))}</button><button class="ab" id="ackBtn">${esc(t("sos_ack"))}</button><div class="seen">${esc(sn.length?t("sos_seen",{n:sn.join(", ")}):t("sos_none_seen"))}</div>`;
     ov.hidden=false;sirenStart();
     $("sndBtn").onclick=()=>{try{const A=window.AudioContext||window.webkitAudioContext;if(!audioCtx&&A)audioCtx=new A();audioCtx.resume().then(sndCheck)}catch(e){}};
-    $("ackBtn").onclick=async()=>{sirenStop();inc.ack_by=(inc.ack_by||[]).concat(user.id);renderAlerts();await sb.rpc("ack_alert",{aid:inc.id})};
+    $("ackBtn").onclick=async()=>{sirenStop();clearAlertNotifs(inc.id);inc.ack_by=(inc.ack_by||[]).concat(user.id);renderAlerts();await sb.rpc("ack_alert",{aid:inc.id})};
   }else{ov.hidden=true;sirenStop()}
   const show=act.find(a=>a!==inc);
   if(show){const mine=show.created_by===user.id,ml=mapLink(show),sn=seenNames(show).filter(n=>n!==nameOf(show.created_by));

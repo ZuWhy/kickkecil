@@ -61,25 +61,45 @@ Deno.serve(async (req) => {
       const sender = (mem.find((m) => m.user_id === user.id)?.display_name || "Ahli keluarga").split(" ")[0];
       const targets = mem.filter((m) => m.user_id !== user.id).map((m) => m.user_id);
       if (!targets.length) return json({ sent: 0 });
-      const { data: subs } = await admin.from("push_subscriptions").select("*").in("user_id", targets);
       webpush.setVapidDetails("mailto:zuhairiz997@gmail.com", keys.publicKey, keys.privateKey);
-      const payload = JSON.stringify({
-        title: "🚨 KECEMASAN: " + (LABEL[al.kind] || "Kecemasan"),
-        body: sender + " perlukan bantuan sekarang. Buka KickKecil.",
-        tag: "alert-" + al.id,
-        url: "/kickkecil/?alert=" + al.id,
-      });
-      let sent = 0;
-      for (const s of subs || []) {
-        try {
-          await webpush.sendNotification({ endpoint: s.endpoint, keys: { p256dh: s.p256dh, auth: s.auth } }, payload, { TTL: 900, urgency: "high" });
-          sent++;
-        } catch (e) {
-          const code = (e as { statusCode?: number }).statusCode;
-          if (code === 404 || code === 410) await admin.from("push_subscriptions").delete().eq("endpoint", s.endpoint);
+      const title = "🚨 KECEMASAN: " + (LABEL[al.kind] || "Kecemasan");
+      // Hantar satu pusingan kepada ahli yang belum tekan "Saya nampak"
+      const round = async (n: number) => {
+        const { data: cur } = await admin.from("alerts").select("ack_by,resolved_at").eq("id", al.id).single();
+        if (!cur || cur.resolved_at) return -1;
+        const acked: string[] = cur.ack_by || [];
+        const left = targets.filter((t) => !acked.includes(t));
+        if (!left.length) return -1;
+        const { data: subs } = await admin.from("push_subscriptions").select("*").in("user_id", left);
+        const payload = JSON.stringify({
+          title: n > 1 ? title + " (" + n + ")" : title,
+          body: sender + " perlukan bantuan sekarang. Buka KickKecil dan tekan Saya nampak.",
+          tag: "alert-" + al.id + "-" + n,
+          url: "/kickkecil/?alert=" + al.id,
+        });
+        let sent = 0;
+        await Promise.all((subs || []).map(async (s) => {
+          try {
+            await webpush.sendNotification({ endpoint: s.endpoint, keys: { p256dh: s.p256dh, auth: s.auth } }, payload, { TTL: 300, urgency: "high" });
+            sent++;
+          } catch (e) {
+            const code = (e as { statusCode?: number }).statusCode;
+            if (code === 404 || code === 410) await admin.from("push_subscriptions").delete().eq("endpoint", s.endpoint);
+          }
+        }));
+        return sent;
+      };
+      const sent = await round(1);
+      // Ulang setiap 20 saat (5 kali lagi, ~100 saat) sampai semua tekan "Saya nampak" atau SOS selesai
+      const repeat = (async () => {
+        for (let n = 2; n <= 6; n++) {
+          await new Promise((r) => setTimeout(r, 20000));
+          if ((await round(n)) < 0) break;
         }
-      }
-      return json({ sent, devices: (subs || []).length });
+      })();
+      // @ts-ignore EdgeRuntime ada dalam Supabase Edge Functions
+      if (typeof EdgeRuntime !== "undefined") EdgeRuntime.waitUntil(repeat);
+      return json({ sent });
     }
     return json({ error: "bad request" }, 400);
   } catch (e) {

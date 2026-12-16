@@ -1,4 +1,4 @@
-const C="kickkecil-v14";
+const C="kickkecil-v15";
 const F=["./","index.html","manifest.webmanifest","icon-180.png","icon-192.png","icon-512.png","icon-maskable-512.png"];
 const CACHE_HOSTS=[self.location.host,"cdn.jsdelivr.net","fonts.googleapis.com","fonts.gstatic.com"];
 self.addEventListener("install",e=>{e.waitUntil(caches.open(C).then(c=>c.addAll(F)));self.skipWaiting()});
@@ -19,6 +19,8 @@ self.addEventListener("push",e=>{
 });
 self.addEventListener("notificationclick",e=>{
   e.notification.close();
+  const tg=e.notification.tag||"",pre=tg.startsWith("alert-")?tg.replace(/-\d+$/,""):"";
+  if(pre)self.registration.getNotifications().then(ns=>ns.forEach(n=>{if((n.tag||"").startsWith(pre))n.close()})).catch(()=>{});
   const url=new URL((e.notification.data&&e.notification.data.url)||"./",self.location.origin).href;
   e.waitUntil(clients.matchAll({type:"window",includeUncontrolled:true}).then(cs=>{
     for(const c of cs){if(c.url.startsWith(self.registration.scope)&&"focus" in c){if("navigate" in c)c.navigate(url).catch(()=>{});return c.focus()}}
