@@ -785,6 +785,21 @@ async function loadFamily(){
   if(!fam)hist=LS.get("tk_hist",[]);
   document.body.classList.toggle("viewer",viewer());renderAlerts();renderPush();renderRem();renderAccount();renderHist();renderBaby();applyStore();checkReminder();renderBabyInfo();setTitle();renderIbu();renderHome();obCheck();loadPushUsers();
 }
+/* muat semula data bila app kembali dari background, dan sandaran setiap 20 saat */
+let refreshing=false,lastRefresh=0;
+async function refreshData(force){
+  if(!cloud||!fam||!sb||refreshing)return;if(!force&&Date.now()-lastRefresh<15000)return;
+  refreshing=true;lastRefresh=Date.now();
+  try{await Promise.all([syncKicks(),loadEvents(),loadItems(),loadAlerts()]);
+    const st=chan&&chan.state;if(!chan||st==="closed"||st==="errored"){if(chan){try{sb.removeChannel(chan)}catch(e){}chan=null}subscribe()}
+  }catch(e){}
+  refreshing=false;
+  if(!active)renderCount();renderHist();renderBaby();renderIbu();renderHome();renderAlerts();
+}
+document.addEventListener("visibilitychange",()=>{if(!document.hidden)refreshData(true)});
+window.addEventListener("focus",()=>refreshData(false));
+window.addEventListener("online",()=>refreshData(true));
+setInterval(()=>{if(!document.hidden)refreshData(false)},20000);
 async function syncKicks(){
   const {data,error}=await sb.from("kick_sessions").select("*").eq("family_id",fam.id).order("start_ms",{ascending:false}).limit(500);
   if(error)return;
