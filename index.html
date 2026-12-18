@@ -763,8 +763,8 @@ async function loadFamily(){
   if(chan&&sb){sb.removeChannel(chan);chan=null}
   if(sb&&user){
     acctBusy=true;renderAccount();
-    const {data,error}=await sb.from("family_members").select("family_id,role,can_edit,families(name,due_date,baby_name,photo_path,remind_feed,feed_gap_min,remind_appt,kick_rem,quiet_on,quiet_start,quiet_end,tz)").eq("user_id",user.id).limit(1);
-    const F0=(data&&data[0]&&data[0].families)||{};if(!error&&data&&data[0])fam={photo:F0.photo_path||"",rem:{feed:F0.remind_feed!==false,gap:F0.feed_gap_min||180,appt:F0.remind_appt!==false,kick:F0.kick_rem?String(F0.kick_rem).slice(0,5):"",qon:!!F0.quiet_on,qs:String(F0.quiet_start||"00:00").slice(0,5),qe:String(F0.quiet_end||"06:00").slice(0,5),tz:F0.tz||""},id:data[0].family_id,role:data[0].role,canEdit:!!data[0].can_edit,name:data[0].families?.name||"",due:data[0].families?.due_date||"",baby:data[0].families?.baby_name||""};
+    const {data,error}=await sb.from("family_members").select("family_id,role,can_edit,families(name,due_date,baby_name,photo_path,data_reset_at,remind_feed,feed_gap_min,remind_appt,kick_rem,quiet_on,quiet_start,quiet_end,tz)").eq("user_id",user.id).limit(1);
+    const F0=(data&&data[0]&&data[0].families)||{};if(!error&&data&&data[0])fam={resetAt:F0.data_reset_at?Date.parse(F0.data_reset_at):0,photo:F0.photo_path||"",rem:{feed:F0.remind_feed!==false,gap:F0.feed_gap_min||180,appt:F0.remind_appt!==false,kick:F0.kick_rem?String(F0.kick_rem).slice(0,5):"",qon:!!F0.quiet_on,qs:String(F0.quiet_start||"00:00").slice(0,5),qe:String(F0.quiet_end||"06:00").slice(0,5),tz:F0.tz||""},id:data[0].family_id,role:data[0].role,canEdit:!!data[0].can_edit,name:data[0].families?.name||"",due:data[0].families?.due_date||"",baby:data[0].families?.baby_name||""};
     if(fam){cloud=true;try{await Promise.all([syncKicks(),loadEvents(),loadMembers(),loadCodes(),loadItems(),loadAlerts()])}catch(e){}subscribe()}
     acctBusy=false;
   }
@@ -774,7 +774,10 @@ async function syncKicks(){
   const {data,error}=await sb.from("kick_sessions").select("*").eq("family_id",fam.id).order("start_ms",{ascending:false}).limit(500);
   if(error)return;
   const rows=data.map(fromRow),ids=new Set(rows.map(r=>r.id));
-  const mine=LS.get("tk_hist",[]).filter(r=>!ids.has(r.id));
+  const rs=fam.resetAt||0;
+  // Selepas reset data family, buang rekod lama dalam telefon supaya tidak dimuat naik semula
+  const mine=LS.get("tk_hist",[]).filter(r=>!ids.has(r.id)&&(!rs||(r.end||r.start)>rs));
+  if(rs&&active&&(+String(active.id).slice(1)||0)<rs){active=null;saveActive();senArm()}
   if(mine.length&&canEdit()){const {error:e2}=await sb.from("kick_sessions").upsert(mine.map(toRow));if(e2)toast(t("sync_fail"))}
   hist=(canEdit()?rows.concat(mine):rows).sort((a,b)=>b.start-a.start);if(canEdit())LS.set("tk_hist",hist);
 }
