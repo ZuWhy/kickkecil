@@ -759,7 +759,7 @@ async function initCloud(){
   if(!window.supabase){renderAccount();return}
   try{
     sb=window.supabase.createClient(SB_URL,SB_KEY,{auth:{flowType:"implicit",persistSession:true,detectSessionInUrl:true,autoRefreshToken:true}});
-    sb.auth.onAuthStateChange((_e,ses)=>{const u=ses?.user||null;if((u&&u.id)!==(user&&user.id)){user=u;setTimeout(loadFamily,0)}});
+    sb.auth.onAuthStateChange((_e,ses)=>{try{if(ses&&ses.access_token)sb.realtime.setAuth(ses.access_token)}catch(e){}const u=ses?.user||null;if((u&&u.id)!==(user&&user.id)){user=u;setTimeout(loadFamily,0)}});
     const {data}=await sb.auth.getSession();user=data.session?.user||null;
     const qa=new URLSearchParams(location.search).get("alert");
     if(qa&&user){try{const {data:al}=await sb.from("alerts").select("family_id").eq("id",qa).maybeSingle();if(al&&al.family_id)LS.set("tk_fam",al.family_id)}catch(e){}}
@@ -804,7 +804,10 @@ async function loadEvents(){
 async function loadMembers(){const {data}=await sb.from("family_members").select("user_id,role,display_name,can_edit").eq("family_id",fam.id);members=data||[];
   const me=user&&members.find(m=>m.user_id===user.id);if(me&&fam&&(me.role!==fam.role||!!me.can_edit!==!!fam.canEdit)){fam.role=me.role;fam.canEdit=!!me.can_edit;document.body.classList.toggle("viewer",viewer());renderCount();renderBaby();renderIbu();renderHist();renderBabyInfo()}}
 async function loadCodes(){const {data}=await sb.rpc("family_codes",{fid:fam.id});codes=(data&&data[0])||null}
-function subscribe(){
+async function subscribe(){
+  // Pastikan realtime guna token login (bukan kunci pelawat), kalau tidak server tolak penapis family_id
+  try{const {data:{session}}=await sb.auth.getSession();if(session&&session.access_token)sb.realtime.setAuth(session.access_token)}catch(e){}
+  if(!fam||chan)return;
   const f="family_id=eq."+fam.id;
   chan=sb.channel("fam-"+fam.id)
    .on("postgres_changes",{event:"INSERT",schema:"public",table:"baby_events",filter:f},p=>upEv(p.new))
@@ -821,7 +824,7 @@ function subscribe(){
    .on("postgres_changes",{event:"INSERT",schema:"public",table:"family_items",filter:f},p=>upItem(p.new))
    .on("postgres_changes",{event:"UPDATE",schema:"public",table:"family_items",filter:f},p=>upItem(p.new))
    .on("postgres_changes",{event:"DELETE",schema:"public",table:"family_items"},p=>{const id=p.old&&p.old.id;if(id&&items.some(x=>x.id===id)){items=items.filter(x=>x.id!==id);renderIbu()}})
-   .subscribe();
+   .subscribe((st,err)=>{if(st==="CHANNEL_ERROR"||st==="TIMED_OUT")console.warn("[kk] realtime",st,err&&err.message)});
 }
 function upEv(r){if(!r||!r.id)return;events=events.filter(e=>e.id!==r.id).concat(r);sortEv();renderBaby();renderHome();if(view==="hist")scheduleTL()}
 function upKick(w){if(!w||!w.id)return;const r=fromRow(w);hist=hist.filter(h=>h.id!==r.id).concat(r).sort((a,b)=>b.start-a.start);LS.set(histKey(),hist);renderHist();checkReminder()}
