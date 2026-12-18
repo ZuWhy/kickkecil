@@ -634,7 +634,7 @@ function applyLang(){
 }
 let view="home";
 function setTitle(){document.body.dataset.view=view;const bn=babyInfo().name;$("title").textContent=view==="baby"&&bn?bn:t({home:"t_home",count:"t_count",ibu:"t_ibu",baby:"t_baby",hist:"t_hist",set:"t_set"}[view])}
-function go(v){view=v;document.querySelectorAll("nav button").forEach(x=>x.setAttribute("aria-selected",x.dataset.v===v));["home","count","ibu","baby","hist","set"].forEach(k=>$("v-"+k).hidden=k!==view);const vv=$("v-"+view);vv.classList.remove("enter");void vv.offsetWidth;vv.classList.add("enter");setTitle();if(view==="ibu")renderIbu();if(view==="home")renderHome();if(view==="hist")tlLoad(true);if(view==="baby"){evShow=EVP;renderBaby()}$("gearBtn").hidden=view==="set";window.scrollTo(0,0)}
+function go(v){view=v;document.querySelectorAll("nav button").forEach(x=>x.setAttribute("aria-selected",x.dataset.v===v));["home","count","ibu","baby","hist","set"].forEach(k=>$("v-"+k).hidden=k!==view);const vv=$("v-"+view);vv.classList.remove("enter");void vv.offsetWidth;vv.classList.add("enter");setTitle();if(view==="ibu")renderIbu();if(view==="home")renderHome();if(view==="count")renderCount();if(view==="hist")tlLoad(true);if(view==="baby"){evShow=EVP;renderBaby()}$("gearBtn").hidden=view==="set";window.scrollTo(0,0)}
 document.querySelectorAll("nav button").forEach(b=>b.onclick=()=>go(b.dataset.v));
 $("gearBtn").onclick=()=>go("set");
 $("themeSeg").onclick=e=>{const b=e.target.closest("button");if(!b)return;cfg.theme=b.dataset.m;saveCfg();applyLang()};
@@ -809,7 +809,7 @@ async function loadFamily(){
   }
   if(!fam)hist=LS.get("tk_hist",[]);
   if(fam&&dayMode()&&active&&active.day){active=null;saveActive();senArm()}
-  document.body.classList.toggle("viewer",viewer());renderAlerts();renderPush();renderRem();renderAccount();renderHist();renderBaby();applyStore();checkReminder();renderBabyInfo();setTitle();renderIbu();renderHome();obCheck();loadPushUsers();
+  document.body.classList.toggle("viewer",viewer());renderAlerts();renderPush();renderRem();renderAccount();renderHist();renderBaby();applyStore();checkReminder();renderBabyInfo();setTitle();renderIbu();renderHome();renderCount();obCheck();loadPushUsers();
 }
 /* muat semula data bila app kembali dari background, dan sandaran setiap 20 saat */
 let refreshing=false,lastRefresh=0;
