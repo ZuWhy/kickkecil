@@ -665,7 +665,7 @@ function startSession(){
     if(now<a){toast(t("day_early"));return}
     if(now>=b){if(done&&done.status==="ok")sheet({color:"var(--green)",icon:"ok",title:t("day_done_t",{n:done.target,x:hm(done.start+done.reachMs)}),body:t("day_done_b"),buttons:[{label:t("okbtn"),cls:"primary"}]});else toast(t("day_late"));return}
     if(done&&(done.status==="ok"||done.status==="live"||done.status==="early")){ // sambung kiraan hari ini (selepas Selesai, atau dari telefon lain)
-      active={id:done.id,fid:fam&&fam.id,start:a,endAt:b,day:1,target:done.target,hours:12,kicks:Array.from({length:done.count},()=>({t:done.end,a:0})),reachAt:done.reachMs!=null?done.start+done.reachMs:null};saveActive();senArm();return;
+      active={id:done.id,fid:fam&&fam.id,start:a,endAt:b,day:1,target:done.target,hours:12,dummyT:done.end,kicks:Array.from({length:done.count},()=>({t:done.end,a:0})),reachAt:done.reachMs!=null?done.start+done.reachMs:null};saveActive();senArm();return;
     }
     active={id:"s"+now,fid:fam&&fam.id,start:a,endAt:b,day:1,target:cfg.target,hours:12,kicks:[]};saveActive();senArm();return;
   }
@@ -726,7 +726,8 @@ const cancelSheet=()=>sheet({color:"var(--red)",icon:"warn",title:t("cancel_titl
 
 function recOf(a,end,timeout,live){
   const n=a.kicks.length,tg=a.target,reachAt=a.reachAt||(n>=tg?a.kicks[tg-1].t:null);
-  return{id:a.id,fid:a.fid||undefined,start:a.start,end,target:tg,hours:a.hours||2,count:n,reachMs:reachAt?reachAt-a.start:null,auto:a.kicks.filter(k=>k.a).length,status:n>=tg?"ok":live?"live":(timeout?"low":"early")};
+  const realT=a.kicks.map(k=>k.t).filter(x=>x&&x!==a.dummyT);
+  return{id:a.id,fid:a.fid||undefined,times:realT,start:a.start,end,target:tg,hours:a.hours||2,count:n,reachMs:reachAt?reachAt-a.start:null,auto:a.kicks.filter(k=>k.a).length,status:n>=tg?"ok":live?"live":(timeout?"low":"early")};
 }
 function finish(timeout){
   if(!active)return;
@@ -771,7 +772,7 @@ setInterval(()=>{if(active){if(Date.now()-active.start>=lim(active))finish(true)
 const SB_URL="https://kkaoqzggqbkppnifvizm.supabase.co",SB_KEY="sb_publishable_T_L5sW1cx1pXFHfeSU7VYg_MxRbS5gG";
 let sb=null,user=null,fam=null,members=[],events=[],chan=null,codes=null,acctBusy=false;
 const isParent=()=>!fam||fam.role!=="family";
-const toRow=r=>({id:r.id,family_id:r.fid||fam.id,start_ms:r.start,end_ms:r.end,target:r.target,hours:r.hours||2,count:r.count,reach_ms:r.reachMs,auto:r.auto||0,status:r.status});
+const toRow=r=>({id:r.id,family_id:r.fid||fam.id,start_ms:r.start,end_ms:r.end,target:r.target,hours:r.hours||2,count:r.count,reach_ms:r.reachMs,auto:r.auto||0,status:r.status,times:(r.times||[]).filter(Boolean)});
 const fromRow=w=>{const r={by:w.created_by,id:w.id,start:+w.start_ms,end:+w.end_ms,target:w.target,hours:w.hours,count:w.count,reachMs:w.reach_ms==null?null:+w.reach_ms,auto:w.auto,status:w.status,times:(w.times||[]).map(Number)};
   if(r.status==="live"&&Date.now()>r.start+(r.hours||12)*3600e3)r.status=r.count>=r.target?"ok":"low";return r};
 const dispName=()=>(user&&(user.user_metadata?.full_name||user.user_metadata?.name||user.email))||"";
