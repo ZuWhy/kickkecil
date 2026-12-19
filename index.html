@@ -1719,7 +1719,7 @@ if(LS.get("tk_onboard","")!=="done")obShow(LS.get("tk_onboard","")==="guest"?"gu
 if(!window.supabase)setTimeout(obCheck,0);
 
 applyLang();checkReminder();initCloud();go("home");
-const APP_VER="kickkecil-v33";
+const APP_VER="kickkecil-v34";
 if("serviceWorker" in navigator&&location.protocol==="https:"){navigator.serviceWorker.register("sw.js",{updateViaCache:"none"}).catch(()=>{})}
 $("appVer").textContent=APP_VER.replace("kickkecil-","");$("updBtn").onclick=()=>checkUpdate(true);
 /* kemas kini automatik: iPhone simpan app dalam memori, jadi semak versi baru setiap kali app dibuka semula */
